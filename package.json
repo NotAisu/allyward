@@ -417,7 +417,7 @@
     "@types/aria-query": "5.0.4",
     "@types/culori": "4.0.1",
     "@types/jsdom": "30.0.0",
-    "@types/mocha": "10.0.6",
+    "@types/mocha": "10.0.10",
     "@types/node": "24.19.2",
     "@types/vscode": "1.120.0",
     "@vscode/test-electron": "3.1.0",
