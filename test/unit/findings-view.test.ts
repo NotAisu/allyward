@@ -112,7 +112,7 @@ describe('Findings tree', () => {
     it('shows a paused Check with its reason first, whatever the filters, and keeps the last Findings', () => {
         const tree = findingsTree([file({
             findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }],
-            status: { kind: 'paused', reason: 'Parse error at 2:5: Unexpected token' }
+            pausedReason: 'Parse error at 2:5: Unexpected token'
         })], new Set(['needs-review']));
 
         assert.deepStrictEqual(tree[0].children!.map(node => [node.kind, node.label, node.description]), [
@@ -120,14 +120,14 @@ describe('Findings tree', () => {
         ]);
         assert.deepStrictEqual(labels(findingsTree([file({
             findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }],
-            status: { kind: 'paused', reason: 'Timed out' }
+            pausedReason: 'Timed out'
         })], ALL)), [['page.html', ['Check paused', ['1.1.1 Non-text Content', ['Image has no alt']]]]]);
     });
 
     it('shows a large file as checked on save, not as a paused Check', () => {
         const tree = findingsTree([file({
             findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }],
-            status: { kind: 'checked-on-save', reason: 'The Check took longer than 1000 ms' }
+            checkedOnSaveReason: 'The Check took longer than 1000 ms'
         })], ALL);
 
         assert.deepStrictEqual(tree[0].children![0], {
@@ -191,7 +191,7 @@ describe('Findings status bar summary', () => {
     });
 
     it('shows a paused Check with its reason instead of a count, linking to the log', () => {
-        const summary = statusSummary(file({ findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }], status: { kind: 'paused', reason: 'Timed out' } }));
+        const summary = statusSummary(file({ findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }], pausedReason: 'Timed out' }));
 
         assert.deepStrictEqual(summary, {
             text: '$(debug-pause) Check paused',
@@ -203,7 +203,7 @@ describe('Findings status bar summary', () => {
     it('shows a large file as checked on save with its last Findings, linking to the Findings', () => {
         const summary = statusSummary(file({
             findings: [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }],
-            status: { kind: 'checked-on-save', reason: 'The Check took longer than 1000 ms' }
+            checkedOnSaveReason: 'The Check took longer than 1000 ms'
         }));
 
         assert.deepStrictEqual(summary, {
@@ -211,6 +211,18 @@ describe('Findings status bar summary', () => {
             tooltip: 'The Check took longer than 1000 ms, so this large file is checked when you save. The last Findings stay. Click to show the Findings.',
             accessibilityLabel: 'Accessibility: Checked on save: The Check took longer than 1000 ms, so this large file is checked when you save. The last Findings stay.'
         });
+    });
+
+    it('keeps Checked on save visible when a save Check pauses', () => {
+        const page = file({
+            pausedReason: 'Parse error at 2:5',
+            checkedOnSaveReason: 'The Check took longer than the 150 ms typing budget'
+        });
+
+        assert.deepStrictEqual(labels(findingsTree([page], ALL)), [['page.html', ['Checked on save', 'Check paused']]]);
+        const summary = statusSummary(page);
+        assert.strictEqual(summary.text, '$(debug-pause) Check paused · Checked on save');
+        assert.strictEqual(summary.showsLog, true);
     });
 });
 

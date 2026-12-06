@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { AnalysisResult, Finding, Severity } from './core/analysis';
-import { CheckStatus, FileFindings, Filter, findingsBadge, findingsTree, LocatedFinding, statusSummary, TreeNode } from './findings-view';
+import { FileFindings, Filter, findingsBadge, findingsTree, LocatedFinding, statusSummary, TreeNode } from './findings-view';
 
 const VIEW_ID = 'allyward.findings';
 
@@ -24,7 +24,8 @@ interface FileState {
     check: LocatedFinding[];
     ai: LocatedFinding[];
     needsReview: FileFindings['needsReview'];
-    status?: CheckStatus;
+    pausedReason?: string;
+    checkedOnSaveReason?: string;
 }
 
 /** The Findings tree and the current file's status bar summary; Needs Review is shown only here. */
@@ -52,19 +53,21 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
         state.needsReview = result.needsReview.map(entry => entry.range
             ? { ...entry, line: document.positionAt(entry.range.start).line + 1 }
             : entry);
-        state.status = undefined;
+        state.pausedReason = undefined;
         this.refresh();
     }
 
     /** The last Findings stay while the Check is paused. */
     setPaused(uri: vscode.Uri, reason: string): void {
-        this.state(uri).status = { kind: 'paused', reason };
+        this.state(uri).pausedReason = reason;
         this.refresh();
     }
 
-    /** A large file that overran its deadline: checked on save only, and its last Findings stay. */
-    setCheckedOnSave(uri: vscode.Uri, reason: string): void {
-        this.state(uri).status = { kind: 'checked-on-save', reason };
+    /** Updates the schedule shown beside the file's last Check. */
+    setCheckedOnSave(uri: vscode.Uri, reason: string | undefined): void {
+        const state = this.state(uri);
+        state.checkedOnSaveReason = reason;
+        state.pausedReason = undefined;
         this.refresh();
     }
 
@@ -77,7 +80,7 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
     deleteCheck(uri: vscode.Uri): void {
         const state = this.files.get(uri.toString());
         if (!state) return;
-        Object.assign(state, { check: [], needsReview: [], status: undefined });
+        Object.assign(state, { check: [], needsReview: [], pausedReason: undefined, checkedOnSaveReason: undefined });
         this.removeIfEmpty(uri, state);
     }
 
@@ -182,7 +185,7 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
     }
 
     private removeIfEmpty(uri: vscode.Uri, state: FileState): void {
-        if (!state.check.length && !state.ai.length && !state.needsReview.length && !state.status) {
+        if (!state.check.length && !state.ai.length && !state.needsReview.length && state.pausedReason === undefined && state.checkedOnSaveReason === undefined) {
             this.files.delete(uri.toString());
         }
         this.refresh();
@@ -208,7 +211,8 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
 }
 
 function toFile(uri: string, state: FileState): FileFindings {
-    return { uri, name: state.name, findings: [...state.check, ...state.ai], needsReview: state.needsReview, status: state.status };
+    const { name, check, ai, needsReview, pausedReason, checkedOnSaveReason } = state;
+    return { uri, name, findings: [...check, ...ai], needsReview, pausedReason, checkedOnSaveReason };
 }
 
 function locate(document: Located, findings: Finding[]): LocatedFinding[] {

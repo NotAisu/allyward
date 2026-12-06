@@ -18,13 +18,10 @@ export interface FileFindings {
     findings: LocatedFinding[];
     /** `line`: 1-based line of the element a likely failure points at. */
     needsReview: (NeedsReview & { line?: number })[];
-    /** Why the Check is paused for this file, or why this large file is checked on save only after its Check overran the deadline; its last Findings stay. */
-    status?: CheckStatus;
-}
-
-export interface CheckStatus {
-    kind: 'paused' | 'checked-on-save';
-    reason: string;
+    /** Why the last Check paused. Its previous Findings stay. */
+    pausedReason?: string;
+    /** Why the file is checked only on save. */
+    checkedOnSaveReason?: string;
 }
 
 interface NodeText {
@@ -53,7 +50,8 @@ export function findingsTree(files: FileFindings[], filters: ReadonlySet<Filter>
             const children = fileChildren(file, filters);
             const findings = children.filter(node => node.kind === 'criterion').reduce((sum, node) => sum + node.children!.length, 0);
             const parts = [file.name, count(findings, 'Finding')];
-            if (file.status) parts.push(file.status.kind === 'paused' ? 'Check paused' : 'checked on save');
+            if (file.pausedReason !== undefined) parts.push('Check paused');
+            if (file.checkedOnSaveReason !== undefined) parts.push('checked on save');
             if (filters.has('needs-review') && file.needsReview.length > 0) parts.push(`${file.needsReview.length} Needs Review`);
             return { kind: 'file', uri: file.uri, label: file.name, accessibilityLabel: parts.join(', '), children };
         })
@@ -64,8 +62,8 @@ function fileChildren(file: FileFindings, filters: ReadonlySet<Filter>): TreeNod
     const findings = file.findings.filter(({ finding }) => filters.has(finding.layer));
     const children = byCriterion(file.uri, findings);
     // A paused Check must never read as "no Findings", so it shows whatever the filters
-    if (file.status?.kind === 'paused') {
-        const { reason } = file.status;
+    if (file.pausedReason !== undefined) {
+        const reason = file.pausedReason;
         children.unshift({
             kind: 'paused',
             reason,
@@ -74,9 +72,8 @@ function fileChildren(file: FileFindings, filters: ReadonlySet<Filter>): TreeNod
             accessibilityLabel: `Check paused: ${reason}. The last Findings stay.`
         });
     }
-    // A large file is not a broken engine, so it reads as a schedule, not as a pause
-    if (file.status?.kind === 'checked-on-save') {
-        const { reason } = file.status;
+    if (file.checkedOnSaveReason !== undefined) {
+        const reason = file.checkedOnSaveReason;
         children.unshift({
             kind: 'checked-on-save',
             label: 'Checked on save',
@@ -153,17 +150,19 @@ const SHOW = 'Click to show the Findings.';
 
 /** The status bar item for the current file. */
 export function statusSummary(file: FileFindings): StatusSummary {
-    if (file.status?.kind === 'paused') {
-        const detail = `${file.status.reason}. The last Findings stay.`;
+    if (file.pausedReason !== undefined) {
+        const saveOnly = file.checkedOnSaveReason !== undefined;
+        const label = saveOnly ? 'Check paused · Checked on save' : 'Check paused';
+        const detail = `${file.pausedReason}. The last Findings stay.` + (saveOnly ? ' The Check retries when you save.' : '');
         return {
-            text: '$(debug-pause) Check paused',
+            text: `$(debug-pause) ${label}`,
             tooltip: `${detail} Click to show the log.`,
-            accessibilityLabel: `Accessibility: Check paused: ${detail} Activate to show the log.`,
+            accessibilityLabel: `Accessibility: ${label}: ${detail} Activate to show the log.`,
             showsLog: true
         };
     }
-    if (file.status?.kind === 'checked-on-save') {
-        const detail = onSaveDetail(file.status.reason);
+    if (file.checkedOnSaveReason !== undefined) {
+        const detail = onSaveDetail(file.checkedOnSaveReason);
         return {
             text: '$(save) Checked on save',
             tooltip: `${detail} ${SHOW}`,
