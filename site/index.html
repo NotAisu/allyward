@@ -1253,7 +1253,14 @@
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum">1.4.3 Contrast (Minimum)</a></th>
                 <td><span class="cov-level">AA</span></td>
                 <td><span class="cov-layer layer-browser">Browser audit</span></td>
-                <td><span class="cov-pending">evidence pending</span></td>
+                <td><span class="cov-pending">evidence pending</span>
+                <p class="cov-note">Partly in the Check, where the source decides:</p>
+                <ul class="cov-rule-list">
+                  <li><span class="cov-lang">HTML</span> <code>allyward/text-contrast</code> <span class="cov-stats">(64 correct, 0 wrong, &ge; 95.4%)</span></li>
+                  <li><span class="cov-lang">JSX</span> <code>allyward/text-contrast</code> <span class="cov-stats">(116 correct, 0 wrong, &ge; 97.4%)</span></li>
+                  <li><span class="cov-lang">TSX</span> <code>allyward/text-contrast</code> <span class="cov-stats">(89 correct, 0 wrong, &ge; 96.6%)</span></li>
+                  <li><span class="cov-lang">Vue</span> <code>allyward/text-contrast</code> <span class="cov-stats">(84 correct, 0 wrong, &ge; 96.4%)</span></li>
+                </ul></td>
               </tr>
               <tr>
                 <th scope="row"><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text">1.4.4 Resize Text</a></th>
@@ -1684,6 +1691,15 @@ npm run eval:agent -- --claude sonnet --limit 1</code></pre>
         <p style="margin-top: 1.25rem; color: var(--text-secondary);">The evaluation harness scores fixed Findings, fails immediately on any newly introduced regression or deleted content, verifies claim honesty against the Check, and writes token and time metrics to <code>out/agent-eval/report.json</code>. Machine-readable setup metadata for AI agents is published at <a href="./llms.txt">llms.txt</a>.</p>
       </div>
     </section>
+
+    <section id="status" class="section" aria-labelledby="status-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="status-heading">Maintained, feature-complete.</h2>
+          <p>Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports are answered within a week through <a href="https://github.com/NotAisu/allyward/security/advisories/new">private vulnerability reporting</a>; everything else is best effort, with no promised response time.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -1695,6 +1711,7 @@ npm run eval:agent -- --claude sonnet --limit 1</code></pre>
         <li><a href="https://marketplace.visualstudio.com/items?itemName=aisu.allyward">VS Code Marketplace</a></li>
         <li><a href="https://open-vsx.org/extension/aisu/allyward">Open VSX</a></li>
         <li><a href="https://github.com/NotAisu/allyward/issues">Issues</a></li>
+        <li><a href="https://github.com/NotAisu/allyward/security/policy">Security</a></li>
       </ul>
     </div>
   </footer>

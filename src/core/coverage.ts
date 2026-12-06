@@ -112,7 +112,7 @@ export function buildCoverageMap(): CoverageRow[] {
             url: criterionUrl(criterion),
             level: assigned.level,
             layer: assigned.layer,
-            provenRules: isCheck ? sortByLanguageAndRule(provenByCriterion.get(criterion) ?? []) : [],
+            provenRules: sortByLanguageAndRule(provenByCriterion.get(criterion) ?? []),
             bestPracticeRules: isCheck ? sortByLanguageAndRule(bestPracticeByCriterion.get(criterion) ?? []) : []
         };
     });
