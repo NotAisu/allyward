@@ -1,1 +1,0 @@
-Allyproof is now Allyward. Install `aisu.allyward` in VS Code or run `npx allyward`. https://github.com/NotAisu/allyward
