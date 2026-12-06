@@ -16,6 +16,7 @@ export class WorkspaceThemes implements vscode.Disposable {
     private readonly themes = new Map<string, Theme | undefined>();
     private readonly changed = new vscode.EventEmitter<void>();
     private readonly watcher = vscode.workspace.createFileSystemWatcher(PATTERN);
+    private readonly gitignores = vscode.workspace.createFileSystemWatcher('**/.gitignore');
     private readonly folders: vscode.Disposable;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private generation = 0;
@@ -32,6 +33,10 @@ export class WorkspaceThemes implements vscode.Disposable {
         this.watcher.onDidChange(rebuild);
         this.watcher.onDidCreate(rebuild);
         this.watcher.onDidDelete(rebuild);
+        // A changed .gitignore can add or drop stylesheets
+        this.gitignores.onDidChange(rebuild);
+        this.gitignores.onDidCreate(rebuild);
+        this.gitignores.onDidDelete(rebuild);
         this.folders = vscode.workspace.onDidChangeWorkspaceFolders(() => rebuild());
     }
 
@@ -67,6 +72,7 @@ export class WorkspaceThemes implements vscode.Disposable {
     dispose(): void {
         clearTimeout(this.timer);
         this.watcher.dispose();
+        this.gitignores.dispose();
         this.folders.dispose();
         this.changed.dispose();
     }
@@ -83,7 +89,8 @@ function themeOf(folder: vscode.WorkspaceFolder): Promise<Theme | undefined> {
             ]);
             const ignored = ignoredFiles(await Promise.all(gitignoreUris.map(async (uri): Promise<Gitignore> => ({
                 dir: uri.path.slice(0, -'/.gitignore'.length),
-                content: new TextDecoder().decode(await vscode.workspace.fs.readFile(uri))
+                // Deleted since the search: it ignores nothing
+                content: await vscode.workspace.fs.readFile(uri).then(bytes => new TextDecoder().decode(bytes), () => '')
             }))));
             const root = folder.uri.path.replace(/\/$/, '');
             return uris.filter(uri => !ignored(uri.path)).map(uri => uri.path.slice(root.length + 1));

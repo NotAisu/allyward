@@ -219,8 +219,9 @@ function settingsIn(root: string) {
 // The default baseline, as `allyward check` reads it
 function baselineIn(root: string) {
     const file = BASELINE_FILES.map(name => path.join(root, name)).find(file => fs.existsSync(file));
-    if (file !== undefined && inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
-    return projectBaseline(root);
+    if (file === undefined) return undefined;
+    if (inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
+    return projectBaseline(root, file);
 }
 
 // A folder's result: the counts over every file, the files cut to `limit`

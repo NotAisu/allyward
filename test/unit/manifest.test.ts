@@ -77,7 +77,7 @@ describe('manifest', () => {
 
     it('reads the rule settings per resource, so each folder of a multi-root workspace has its own', () => {
         assert.strictEqual(manifest.contributes.configuration?.properties['allyward.rules'].scope, 'resource');
-        assert.match(sourceOf('check-diagnostics.ts'), /getConfiguration\('allyward', scope\)\.get<Record<string, RuleSetting>>\('rules'/);
+        assert.match(sourceOf('check-diagnostics.ts'), /getConfiguration\(undefined, scope\)\.get<Record<string, RuleSetting>>\(CHECK_SETTINGS\.rules/);
     });
 
     it('walks new users through the Check, AI Review, the Skill and configuring rules', () => {
