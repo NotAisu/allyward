@@ -8,7 +8,7 @@ import { CheckToolInput, runCheckTool } from './review/check-tool';
 export class A11yCheckTool implements vscode.LanguageModelTool<CheckToolInput> {
     constructor(
         private readonly languages: string[],
-        private readonly check: (document: AnalysisDocument) => Promise<CheckOutcome>
+        private readonly check: (document: AnalysisDocument, scope: vscode.Uri | undefined) => Promise<CheckOutcome>
     ) {}
 
     prepareInvocation(options: vscode.LanguageModelToolInvocationPrepareOptions<CheckToolInput>): vscode.PreparedToolInvocation {
@@ -24,7 +24,8 @@ export class A11yCheckTool implements vscode.LanguageModelTool<CheckToolInput> {
                 const document = await vscode.workspace.openTextDocument(resolve(filePath));
                 return { languageId: checkLanguageId(document.languageId, document.fileName), text: document.getText() };
             },
-            check: this.check
+            // The file's workspace folder settings and Theme apply, also to proposed code for it
+            check: document => this.check(document, options.input.filePath === undefined ? undefined : resolve(options.input.filePath))
         });
         return new vscode.LanguageModelToolResult([new vscode.LanguageModelTextPart(output)]);
     }

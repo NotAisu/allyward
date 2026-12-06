@@ -1,3 +1,5 @@
+import { CHECKED_EXTENSIONS } from './core/languages';
+
 // Set Up Commit Check (#79) as plain logic: which files to write so a commit that adds Findings is blocked, in the
 // project's own hook manager. commit-check-command.ts shows the plan and writes it after the user confirms.
 
@@ -19,8 +21,8 @@ export interface CommitCheckPlan {
     files: PlannedFile[];
 }
 
-const CHECKED_FILES = '*.{html,htm,vue,svelte,jsx,tsx,astro,ts}';
-const CHECKED_PATTERN = String.raw`\.(html?|vue|svelte|jsx|tsx|astro|ts)$`;
+const CHECKED_FILES = `*.{${CHECKED_EXTENSIONS.join(',')}}`;
+const CHECKED_PATTERN = String.raw`\.(${CHECKED_EXTENSIONS.join('|')})$`;
 
 /** The command that runs the command line, through the project's package manager. */
 export async function runner(read: ReadFile): Promise<string> {

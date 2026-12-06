@@ -4,16 +4,14 @@ import * as path from 'path';
 import { AnalysisWorker } from '../analysis-worker';
 import { checkLanguageId, type AnalysisOptions, type Severity } from '../core/analysis';
 import { workspaceLanguageId } from '../core/languages';
-import { buildTheme, isStylesheet, MAX_STYLESHEET_BYTES, MAX_STYLESHEETS } from '../core/theme';
-import { baselinedIn, elementOf, matchBaseline, type Baseline } from '../core/baseline';
+import { BASELINE_FILES, projectTheme, type ProjectFiles } from '../core/project';
+import { baselinedIn, elementOf, matchBaseline, parseBaseline, type Baseline } from '../core/baseline';
 import { checkedFile, type FileOutput } from '../core/checked-file';
 import { SCHEMA_VERSION, type CheckOutput } from './output';
-import { optionsFromSettings } from './settings';
+import { ConfigError, optionsFromSettings } from './settings';
 
 // The Check of the command line's front ends (`check` and `mcp`): the same sources, settings and JSON result
 
-/** The language ids the Check analyses. */
-export const LANGUAGES = ['html', 'javascriptreact', 'typescriptreact', 'vue', 'svelte', 'astro', 'angular', 'typescript'] as const;
 
 export const SEVERITY_RANK: Record<Severity, number> = { information: 1, warning: 2, error: 3 };
 
@@ -28,26 +26,38 @@ export interface Source {
 export const posix = (file: string) => file.split(path.sep).join('/');
 
 /** The Check's options from the project's `.vscode/settings.json` and its Theme from its stylesheets, all read as data. */
-export function settingsOf(root: string): AnalysisOptions {
+export async function settingsOf(root: string): Promise<AnalysisOptions> {
     const file = path.join(root, '.vscode', 'settings.json');
     const options = fs.existsSync(file) ? optionsFromSettings(fs.readFileSync(file, 'utf-8'), posix(path.relative(process.cwd(), file)) || file) : {};
-    const theme = themeOf(root);
+    const theme = await projectTheme(diskProject(root));
     return theme ? { ...options, theme } : options;
 }
 
-// The Theme of the project's stylesheets (#38); none without any. A symlink may point out of the project, so only
-// regular files are read
-function themeOf(root: string) {
-    const sheets = projectFiles(root).filter(isStylesheet).slice(0, MAX_STYLESHEETS).flatMap(file => {
-        const full = path.join(root, file);
-        try {
-            const stat = fs.lstatSync(full);
-            return stat.isFile() && stat.size <= MAX_STYLESHEET_BYTES ? [{ file, text: fs.readFileSync(full, 'utf-8') }] : [];
-        } catch {
-            return [];
+/** The project at `root` on disk: the files Git does not ignore. A symlink may point out of the project, so only regular files are read. */
+export function diskProject(root: string): ProjectFiles {
+    return {
+        list: () => Promise.resolve(projectFiles(root)),
+        read: (file, maxBytes) => {
+            const full = path.join(root, file);
+            try {
+                const stat = fs.lstatSync(full);
+                return Promise.resolve(stat.isFile() && stat.size <= maxBytes ? fs.readFileSync(full, 'utf-8') : undefined);
+            } catch {
+                return Promise.resolve(undefined);
+            }
         }
-    });
-    return sheets.length > 0 ? buildTheme(sheets) : undefined;
+    };
+}
+
+/** The baseline a check compares against: the file named, else the first of `BASELINE_FILES` at the root, if any. */
+export function projectBaseline(root: string, named?: string): Baseline | undefined {
+    const file = named === undefined ? BASELINE_FILES.map(name => path.join(root, name)).find(file => fs.existsSync(file)) : path.resolve(root, named);
+    if (file === undefined) return undefined;
+    try {
+        return parseBaseline(fs.readFileSync(file, 'utf-8'));
+    } catch (error) {
+        throw new ConfigError(`The baseline ${file} cannot be read: ${(error as Error).message}`);
+    }
 }
 
 export function git(root: string, args: string[]): string {

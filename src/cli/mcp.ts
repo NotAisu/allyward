@@ -6,9 +6,10 @@ import { RootsListChangedNotificationSchema } from '@modelcontextprotocol/sdk/ty
 import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { documentedRules, ruleDoc } from '../core/rule-docs';
-import { workspaceLanguageId } from '../core/languages';
+import { CHECK_LANGUAGES, workspaceLanguageId } from '../core/languages';
 import SKILL from '../../skills/allyward/SKILL.md';
-import { analysisWorker, checkAll, diskSource, LANGUAGES, posix, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
+import { BASELINE_FILES } from '../core/project';
+import { analysisWorker, checkAll, diskSource, posix, projectBaseline, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
 import type { CheckOutput } from './output';
 import { explanation, ruleList } from './rules';
 import { ConfigError } from './settings';
@@ -30,8 +31,8 @@ const DEFAULT_LIMIT = 20;
 const CHECK_DESCRIPTION = 'Runs Allyward\'s deterministic WCAG 2.2 AA Check and returns the JSON result of `allyward check --format json` '
     + '(schema version 1): Findings of Proven rules with line, WCAG criteria, rule, message, help URL and exact `fix` edits where there are any, '
     + 'and the Needs Review entries the Check cannot decide from source. Pass `paths` to check files or folders of the project, or `code` with `path` '
-    + '(or `languageId`) to check proposed code before writing it. The project\'s .vscode/settings.json rule settings, Component Mapping and '
-    + 'ignore comments apply. A file that cannot be checked (parse error, engine failure) is a tool error, never an empty result. '
+    + '(or `languageId`) to check proposed code before writing it. The project\'s .vscode/settings.json rule settings, Component Mapping, '
+    + 'ignore comments and committed baseline apply; a Finding the baseline covers is `baselined` and never `blocking`. A file that cannot be checked (parse error, engine failure) is a tool error, never an empty result. '
     + 'For folders the summary counts Findings per file, rule and criterion over every file, while `files` lists only the first files up to '
     + '`limit`; `truncated` says whether files were left out and `hint` how to narrow down.';
 
@@ -57,14 +58,14 @@ export async function serve(fallback: string, version: string): Promise<number> 
             paths: z.array(z.string()).optional().describe('Files or folders to check, relative to the project or absolute inside it.'),
             code: z.string().optional().describe('Proposed code to check instead of a file\'s text.'),
             path: z.string().optional().describe('The file the code is for; its extension gives the language and the result names it.'),
-            languageId: z.enum(LANGUAGES).optional().describe('The language of code, for example html, vue or typescriptreact. Defaults to the language of path.'),
+            languageId: z.enum(CHECK_LANGUAGES).optional().describe('The language of code, for example html, vue or typescriptreact. Defaults to the language of path.'),
             limit: z.number().int().positive().optional().describe(`How many files a folder's result lists, ${DEFAULT_LIMIT} by default; the summary covers every file.`)
         },
         annotations: READ_ONLY
     }, async input => {
         try {
             const { root, sources, folder } = sourcesOf(await currentRoots(), input);
-            const checked = await checkAll(sources, settingsIn(root), undefined, SEVERITY_RANK.warning, worker);
+            const checked = await checkAll(sources, await settingsIn(root), baselineIn(root), SEVERITY_RANK.warning, worker);
             const output = folder ? limited(checked, input.limit ?? DEFAULT_LIMIT) : checked;
             const json = { type: 'text' as const, text: JSON.stringify(output, null, 2) };
             const failed = checked.files.filter(file => file.status === 'failed');
@@ -84,7 +85,7 @@ export async function serve(fallback: string, version: string): Promise<number> 
             + 'rather than silencing the rule. Also offered as the resource allyward://rules/<ruleId>.',
         inputSchema: {
             ruleId: z.string().describe('The rule id of a Finding or Needs Review entry, for example image-alt or vuejs-accessibility/alt-text.'),
-            languageId: z.enum(LANGUAGES).optional().describe('The language whose framework the examples are written in. Defaults to html.')
+            languageId: z.enum(CHECK_LANGUAGES).optional().describe('The language whose framework the examples are written in. Defaults to html.')
         },
         annotations: READ_ONLY
     }, ({ ruleId, languageId }) => {
@@ -213,6 +214,14 @@ function settingsIn(root: string) {
     const file = path.join(root, '.vscode', 'settings.json');
     if (fs.existsSync(file) && inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
     return settingsOf(root);
+}
+
+// The default baseline, as `allyward check` reads it
+function baselineIn(root: string) {
+    for (const file of BASELINE_FILES.map(name => path.join(root, name))) {
+        if (fs.existsSync(file) && inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
+    }
+    return projectBaseline(root);
 }
 
 // A folder's result: the counts over every file, the files cut to `limit`

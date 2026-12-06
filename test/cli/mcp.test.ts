@@ -238,6 +238,21 @@ describe('allyward mcp', function () {
         assert.strictEqual(output(await check(client, { code: FAILING, languageId: 'vue' })).summary.findings, 0);
     });
 
+    it('applies the committed baseline as allyward check does, and reports a broken one as a tool error (#203)', async () => {
+        const dir = project({ 'src/Chart.vue': FAILING });
+        assert.strictEqual(cli(dir, ['baseline']).status, 0);
+        const expected = JSON.parse(cli(dir, ['check', '--format', 'json']).stdout) as CheckOutput;
+        client = await connect(dir);
+
+        assert.deepStrictEqual({ baselined: expected.summary.baselined, blocking: expected.summary.blocking }, { baselined: 1, blocking: 0 });
+        assert.deepStrictEqual(output(await check(client, { paths: ['src/Chart.vue'] })), expected);
+
+        fs.writeFileSync(path.join(dir, '.allyward-baseline.json'), '{');
+        const broken = await check(client, { paths: ['src/Chart.vue'] });
+        assert.strictEqual(broken.isError, true);
+        assert.match(broken.content[0].text, /baseline .*cannot be read/);
+    });
+
     it('returns the same result for the same input', async () => {
         client = await connect(project({ 'src/Chart.vue': FAILING, 'src/Map.vue': '<template>\n  <div role="bogus">Text</div>\n</template>\n' }));
         const args = { paths: ['src/Chart.vue', 'src/Map.vue'] };

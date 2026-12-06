@@ -123,10 +123,13 @@ export class CheckDiagnostics implements vscode.HoverProvider, vscode.Disposable
         return outcome?.status === 'done' ? outcome.result.findings : [];
     }
 
-    /** The Check of exactly this text for an agent; every call has its own request key, so none drops another. */
-    async checkFor(document: AnalysisDocument): Promise<CheckOutcome> {
+    /**
+     * The Check of exactly this text for an agent, with the settings and Theme of `scope`'s workspace folder; every call
+     * has its own request key, so none drops another.
+     */
+    async checkFor(document: AnalysisDocument, scope?: vscode.Uri): Promise<CheckOutcome> {
         if (!this.worker) return { status: 'paused', reason: 'The Check has not started yet', deadlineExceeded: false };
-        return this.worker.check(`a11y-check:${++this.agentRequests}`, document, this.options());
+        return this.worker.check(`a11y-check:${++this.agentRequests}`, document, this.options(scope));
     }
 
     /** The Check of a file that is not open, for the workspace Check; never shown as diagnostics. */

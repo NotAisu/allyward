@@ -1,6 +1,8 @@
 import * as os from 'os';
 import * as vscode from 'vscode';
 import { isChecked } from './core/analysis';
+import { CHECK_LANGUAGES, EDITOR_LANGUAGES } from './core/languages';
+import { CHECK_SETTINGS } from './core/project';
 import { logText } from './core/log-text';
 import { CheckDiagnostics } from './check-diagnostics';
 import { WorkspaceThemes } from './workspace-themes';
@@ -18,11 +20,6 @@ import { WorkspaceCheckCommand } from './workspace-check-ui';
 import { EditorBaseline, toggleBaselinedFindings } from './editor-baseline';
 
 const REPOSITORY = 'https://github.com/NotAisu/allyward';
-
-// VS Code language ids; TypeScript files hold inline Angular templates
-const SUPPORTED_LANGUAGES = ['html', 'vue', 'svelte', 'javascriptreact', 'typescriptreact', 'astro', 'typescript'];
-// What a11y_check accepts for proposed code: the Check's own ids, `angular` for an Angular component template
-const CHECK_LANGUAGES = [...SUPPORTED_LANGUAGES, 'angular'];
 
 /** What the extension-host smoke tests observe; only returned when VS Code runs extension tests. */
 export interface TestingApi {
@@ -71,10 +68,10 @@ export function activate(context: vscode.ExtensionContext): TestingApi | undefin
         check,
         aiReview,
         aiFixes,
-        vscode.languages.registerHoverProvider(SUPPORTED_LANGUAGES, check),
-        vscode.languages.registerCodeActionsProvider(SUPPORTED_LANGUAGES, new IgnoreActions(), IgnoreActions.metadata),
-        vscode.languages.registerCodeActionsProvider(SUPPORTED_LANGUAGES, fixes, CheckFixes.metadata),
-        vscode.languages.registerCodeActionsProvider(SUPPORTED_LANGUAGES, aiFixes, AIFixes.metadata),
+        vscode.languages.registerHoverProvider(EDITOR_LANGUAGES, check),
+        vscode.languages.registerCodeActionsProvider(EDITOR_LANGUAGES, new IgnoreActions(), IgnoreActions.metadata),
+        vscode.languages.registerCodeActionsProvider(EDITOR_LANGUAGES, fixes, CheckFixes.metadata),
+        vscode.languages.registerCodeActionsProvider(EDITOR_LANGUAGES, aiFixes, AIFixes.metadata),
         vscode.commands.registerCommand('allyward.fixWithAI', (argument: FixWithAIArgument) => aiFixes.fix(argument)),
         vscode.workspace.onWillSaveTextDocument(event => fixes.fixOnSave(event)),
         vscode.commands.registerCommand('allyward.startAIReview', () => aiReview.start()),
@@ -115,7 +112,7 @@ export function activate(context: vscode.ExtensionContext): TestingApi | undefin
             aiReview.reviewOnSave(document);
         }),
         vscode.workspace.onDidChangeConfiguration(event => {
-            if (['allyward.rules', 'allyward.components', 'allyward.polymorphicPropName'].some(setting => event.affectsConfiguration(setting))) vscode.workspace.textDocuments.forEach(document => void runDiagnostics(document));
+            if (CHECK_SETTINGS.some(setting => event.affectsConfiguration(setting))) vscode.workspace.textDocuments.forEach(document => void runDiagnostics(document));
             if (event.affectsConfiguration('allyward.aiReview')) {
                 void vscode.commands.executeCommand('setContext', 'allyward.aiAvailable', aiAvailable());
                 void aiReview.showIdle();
@@ -133,7 +130,7 @@ export function activate(context: vscode.ExtensionContext): TestingApi | undefin
     if (lmAvailable) {
         context.subscriptions.push(
             vscode.lm.onDidChangeChatModels(() => void aiReview.showIdle()),
-            vscode.lm.registerTool('a11y_check', new A11yCheckTool(CHECK_LANGUAGES, document => check.checkFor(document)))
+            vscode.lm.registerTool('a11y_check', new A11yCheckTool([...CHECK_LANGUAGES], (document, scope) => check.checkFor(document, scope)))
         );
     }
 
@@ -158,12 +155,12 @@ const EDITABLE_SCHEMES = ['file', 'untitled', 'vscode-remote', 'vscode-vfs'];
 
 // TypeScript files only while they hold an Angular component, as the Check's own gate decides
 function checked(document: vscode.TextDocument): boolean {
-    return EDITABLE_SCHEMES.includes(document.uri.scheme) && SUPPORTED_LANGUAGES.includes(document.languageId)
+    return EDITABLE_SCHEMES.includes(document.uri.scheme) && EDITOR_LANGUAGES.includes(document.languageId)
         && isChecked({ languageId: document.languageId, text: document.getText() });
 }
 
 async function checkDocument(check: CheckDiagnostics, document: vscode.TextDocument, log: vscode.LogOutputChannel): Promise<void> {
-    if (!SUPPORTED_LANGUAGES.includes(document.languageId)) return;
+    if (!EDITOR_LANGUAGES.includes(document.languageId)) return;
     // A file that no longer holds a component keeps no Findings
     if (!checked(document)) return check.delete(document.uri);
     try {
