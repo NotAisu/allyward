@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "allyward@1.4.1",
+        "allyward@1.4.2",
         "mcp"
       ]
     }

@@ -2,6 +2,12 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
+## 1.4.2
+
+- AI Review shows its privacy notice again for each provider, and for a local model for each endpoint, before code goes there for the first time. Before, one notice covered every provider and endpoint (#198).
+- `allyward.aiReview.auto` is now a user setting only: a workspace's `.vscode/settings.json` can no longer turn on automatic AI Review (#198).
+- The bundled `minimatch` and `glob` are updated for their open advisories.
+
 ## 1.4.1
 
 - `npx allyward` on Node older than 24.15 now says which Node it needs and exits 2. Before, npm fell back to the empty `0.0.0` placeholder and failed with "could not determine executable to run". The npm package no longer declares `engines`; its `cli.mjs` checks the Node version before the CLI loads (#192). Node 24.15 stays the lowest supported runtime.
