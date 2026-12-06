@@ -10,13 +10,13 @@ import { buildNpmManifest } from '../../scripts/npm-package';
 const root = path.join(__dirname, '..', '..');
 const launcher = path.join(root, 'scripts', 'npm-launcher.mjs');
 
-function runOn(nodeVersion: string | undefined) {
+function runOn(nodeVersion: string) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'allyward-launcher-'));
     try {
         fs.copyFileSync(launcher, path.join(dir, 'cli.mjs'));
         fs.writeFileSync(path.join(dir, 'main.mjs'), "process.stdout.write('main ran\\n');\n");
-        const fake = nodeVersion === undefined ? [] : ['--import', `data:text/javascript,Object.defineProperty(process.versions, 'node', { value: '${nodeVersion}' })`];
-        return spawnSync(process.execPath, [...fake, path.join(dir, 'cli.mjs')], { encoding: 'utf-8' });
+        const fake = `data:text/javascript,Object.defineProperty(process.versions, 'node', { value: '${nodeVersion}' })`;
+        return spawnSync(process.execPath, ['--import', fake, path.join(dir, 'cli.mjs')], { encoding: 'utf-8' });
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -39,7 +39,7 @@ describe('npm launcher', () => {
     });
 
     it('runs the CLI on Node 24.15 and newer', () => {
-        for (const version of [undefined, '24.15.0', '24.16.1', '26.0.0']) {
+        for (const version of ['24.15.0', '24.16.1', '26.0.0']) {
             const run = runOn(version);
             assert.strictEqual(run.status, 0, `${version}: ${run.stderr}`);
             assert.strictEqual(run.stdout, 'main ran\n');

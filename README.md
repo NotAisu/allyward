@@ -419,6 +419,10 @@ AI Review sees only source code. It looks for semantic problems the Check cannot
 
 **Which frameworks are supported?** HTML, React (JSX/TSX), Vue, Svelte, Angular templates and Astro. See [Supported languages and editors](#supported-languages-and-editors).
 
+## Status: maintained, feature-complete
+
+Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Maintenance is best effort, with no promised response time.
+
 ## Feedback
 
 Found a false positive, a missed problem or a bug? [Report Issue](https://github.com/NotAisu/allyward/issues), or run **Allyward: Report Issue** to open one prefilled with your environment.
