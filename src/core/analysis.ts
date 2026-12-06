@@ -46,16 +46,6 @@ export interface NeedsReview {
     ruleId?: string;
 }
 
-/** The Check's engines, one per framework, and the language ids each checks. */
-export const ENGINES: Record<string, string[]> = {
-    html: ['html'],
-    jsx: ['javascriptreact', 'typescriptreact'],
-    vue: ['vue'],
-    svelte: ['svelte'],
-    astro: ['astro'],
-    angular: ['angular', 'typescript']
-};
-
 export interface AnalysisDocument {
     languageId: string;
     text: string;
@@ -72,6 +62,11 @@ export function checkLanguageId(languageId: string, fileName: string): string {
 /** Whether the Check analyses the document at all: TypeScript files only for the inline templates of Angular components. */
 export function isChecked(document: AnalysisDocument): boolean {
     return document.languageId !== 'typescript' || document.text.includes('@Component(');
+}
+
+/** Whether the document has source for its engine to check. */
+export function hasCheckableText(document: AnalysisDocument): boolean {
+    return isChecked(document) && document.text.trim().length > 0;
 }
 
 /** A rule turned off, or the severity its Findings are reported with. */
@@ -188,45 +183,72 @@ function contrastTheme(document: AnalysisDocument, project: Theme | undefined): 
     return theme ? { theme, project: project !== undefined } : undefined;
 }
 
+interface Engine {
+    languages: string[];
+    check(document: AnalysisDocument, components?: ComponentMapping, theme?: ContrastTheme): Promise<AnalysisResult>;
+}
+
+/** The Check's engines, one per framework, and the language ids each checks. */
+export const ENGINES: Record<string, Engine> = {
+    html: {
+        languages: ['html'],
+        async check(document, _components, theme) {
+            const { checkHtmlWithAxe, checkHtmlWithEslint } = await import('./html/engine');
+            const axe = await checkHtmlWithAxe(document.text, theme);
+            const eslint = checkHtmlWithEslint(document.text);
+            return {
+                findings: [...axe.findings, ...notReportedBy(axe.findings, eslint)],
+                needsReview: axe.needsReview
+            };
+        }
+    },
+    jsx: {
+        languages: ['javascriptreact', 'typescriptreact'],
+        async check(document, components, theme) {
+            const { checkJsx } = await import('./jsx/engine');
+            return checkJsx(document.text, document.languageId === 'typescriptreact', components, theme);
+        }
+    },
+    vue: {
+        languages: ['vue'],
+        async check(document, components, theme) {
+            const { checkVue } = await import('./vue/engine');
+            return checkVue(document.text, components, theme);
+        }
+    },
+    svelte: {
+        languages: ['svelte'],
+        async check(document, components, theme) {
+            const { checkSvelte } = await import('./svelte/engine');
+            return checkSvelte(document.text, components, theme);
+        }
+    },
+    astro: {
+        languages: ['astro'],
+        async check(document, components, theme) {
+            const { checkAstro } = await import('./astro/engine');
+            return checkAstro(document.text, components, theme);
+        }
+    },
+    angular: {
+        languages: ['angular', 'typescript'],
+        async check(document, components, theme) {
+            const { checkAngularTemplate, checkAngularComponents } = await import('./angular/engine');
+            const checkAngular = document.languageId === 'typescript' ? checkAngularComponents : checkAngularTemplate;
+            return checkAngular(document.text, components, theme);
+        }
+    }
+};
+
+export function engineOf(languageId: string): string | undefined {
+    return Object.entries(ENGINES).find(([, engine]) => engine.languages.includes(languageId))?.[0];
+}
+
 async function check(document: AnalysisDocument, components?: ComponentMapping, theme?: ContrastTheme): Promise<AnalysisResult> {
-    if (!document.text.trim()) return { findings: [], needsReview: [] };
-    if (document.languageId === 'javascriptreact' || document.languageId === 'typescriptreact') {
-        const { checkJsx } = await import('./jsx/engine');
-        const { findings, needsReview } = checkJsx(document.text, document.languageId === 'typescriptreact', components, theme);
-        return { findings: sortByPosition(findings), needsReview };
-    }
-    if (document.languageId === 'vue') {
-        const { checkVue } = await import('./vue/engine');
-        const { findings, needsReview } = checkVue(document.text, components, theme);
-        return { findings: sortByPosition(findings), needsReview };
-    }
-    if (document.languageId === 'svelte') {
-        const { checkSvelte } = await import('./svelte/engine');
-        const { findings, needsReview } = checkSvelte(document.text, components, theme);
-        return { findings: sortByPosition(findings), needsReview };
-    }
-    if (document.languageId === 'astro') {
-        const { checkAstro } = await import('./astro/engine');
-        const { findings, needsReview } = checkAstro(document.text, components, theme);
-        return { findings: sortByPosition(findings), needsReview };
-    }
-    // Angular component templates are inline in TypeScript files that call @Component(; other files never
-    // load the engine
-    if (!isChecked(document)) return { findings: [], needsReview: [] };
-    if (document.languageId === 'angular' || document.languageId === 'typescript') {
-        const { checkAngularTemplate, checkAngularComponents } = await import('./angular/engine');
-        const checkAngular = document.languageId === 'angular' ? checkAngularTemplate : checkAngularComponents;
-        const { findings, needsReview } = checkAngular(document.text, components, theme);
-        return { findings: sortByPosition(findings), needsReview };
-    }
-    if (document.languageId !== 'html') return { findings: [], needsReview: [] };
-    const { checkHtmlWithAxe, checkHtmlWithEslint } = await import('./html/engine');
-    const axe = await checkHtmlWithAxe(document.text, theme);
-    const eslint = checkHtmlWithEslint(document.text);
-    return {
-        findings: sortByPosition([...axe.findings, ...notReportedBy(axe.findings, eslint)]),
-        needsReview: axe.needsReview
-    };
+    const engine = engineOf(document.languageId);
+    if (!engine || !hasCheckableText(document)) return { findings: [], needsReview: [] };
+    const { findings, needsReview } = await ENGINES[engine].check(document, components, theme);
+    return { findings: sortByPosition(findings), needsReview };
 }
 
 // Both engines can flag the same problem (a missing lang); axe-core's Finding explains more, so it wins
