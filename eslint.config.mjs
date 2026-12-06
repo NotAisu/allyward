@@ -34,12 +34,5 @@ export default tseslint.config(
         files: ['scripts/npm-launcher.mjs'],
         languageOptions: { globals: globals.node },
         rules: { 'no-undef': 'error', 'no-unused-vars': 'error', eqeqeq: 'error', 'no-unreachable': 'error' }
-    },
-    {
-        // The shipped JavaScript of the Allyproof stubs (#164), removed with sunset/ (#165)
-        files: ['sunset/**/*.js', 'sunset/**/*.mjs'],
-        languageOptions: { globals: globals.node },
-        rules: { 'no-undef': 'error', 'no-unused-vars': 'error', eqeqeq: 'error', 'no-unreachable': 'error' }
-    },
-    { files: ['sunset/**/*.js'], languageOptions: { sourceType: 'commonjs' } }
+    }
 );

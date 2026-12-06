@@ -392,7 +392,7 @@
     "vscode:prepublish": "npm run bundle",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "lint": "eslint src test scripts sunset",
+    "lint": "eslint src test scripts",
     "test:gate": "ts-node test/ground-truth/gate.ts",
     "label:field": "ts-node test/ground-truth/label-field.ts",
     "test:bundle-gate": "scripts/bundle-gate.sh",
