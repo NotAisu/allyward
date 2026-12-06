@@ -128,6 +128,26 @@ describe('AnalysisWorker', () => {
         assert.deepStrictEqual(hung, { status: 'paused', reason: 'The Check took longer than 2000 ms', deadlineExceeded: true });
     });
 
+    it('uses the regular deadline for TSX after the JSX engine has loaded in that worker', async () => {
+        worker = new AnalysisWorker(FAKE_ENGINE, { deadlineMs: 200, firstLoadMs: 2000 });
+        const jsx = await worker.check('a.jsx', { languageId: 'javascriptreact', text: 'slow:400' });
+
+        const tsx = await worker.check('a.tsx', { languageId: 'typescriptreact', text: 'slow:400' });
+
+        assert.ok(jsx.status === 'done' && jsx.firstLoad);
+        assert.deepStrictEqual(tsx, { status: 'paused', reason: 'The Check took longer than 200 ms', deadlineExceeded: true });
+        assert.deepStrictEqual(worker.engines().used, ['javascriptreact', 'typescriptreact']);
+    });
+
+    it('still gives TSX the first-load deadline after a blank JSX Check', async () => {
+        worker = new AnalysisWorker(FAKE_ENGINE, { deadlineMs: 200, firstLoadMs: 2000 });
+        await worker.check('a.jsx', { languageId: 'javascriptreact', text: ' ' });
+
+        const tsx = await worker.check('a.tsx', { languageId: 'typescriptreact', text: 'slow:400' });
+
+        assert.ok(tsx.status === 'done' && tsx.firstLoad, JSON.stringify(tsx));
+    });
+
     it('never holds up the Check of the file being typed in behind a running background request', async () => {
         worker = new AnalysisWorker(FAKE_ENGINE, { firstLoadMs: 5000, backgroundDeadlineMs: 5000 });
         const before = echoed(await worker.check('a.html', html('ok')));
@@ -196,6 +216,22 @@ describe('AnalysisWorker', () => {
 
         assert.strictEqual(echoed(outcome).text, 'ok');
         assert.deepStrictEqual(worker.engines().paused, []);
+    });
+
+    it('pauses TSX Checks after JSX crashes trip their shared engine breaker', async () => {
+        worker = new AnalysisWorker(FAKE_ENGINE);
+        for (let i = 0; i < 3; i++) {
+            await worker.check('a.jsx', { languageId: 'javascriptreact', text: 'crash' }, {}, { background: i === 0 });
+        }
+
+        const tsx = await worker.check('a.tsx', { languageId: 'typescriptreact', text: 'ok' });
+
+        assert.deepStrictEqual(tsx, {
+            status: 'paused',
+            reason: 'The jsx engine failed 3 times within 3 minutes and is paused for this session',
+            deadlineExceeded: false
+        });
+        assert.deepStrictEqual(worker.engines(), { used: ['javascriptreact'], paused: ['jsx'] });
     });
 
     it('pauses on a parse error without counting it against the engine', async () => {

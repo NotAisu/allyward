@@ -1,5 +1,5 @@
 import { Worker } from 'worker_threads';
-import type { AnalysisDocument, AnalysisOptions, AnalysisResult } from './core/analysis';
+import { engineOf, hasCheckableText, type AnalysisDocument, type AnalysisOptions, type AnalysisResult } from './core/analysis';
 import { logText } from './core/log-text';
 import type { WorkerReply, WorkerRequest } from './core/worker';
 
@@ -11,7 +11,7 @@ export type CheckOutcome =
     /** The Check could not run; the last Findings stay. */
     | { status: 'paused'; reason: string; deadlineExceeded: boolean };
 
-/** The language ids whose engine ran in this session, and those the circuit breaker paused. */
+/** The language ids checked in this session, and the engine ids the circuit breaker paused. */
 export interface EngineUsage {
     used: string[];
     paused: string[];
@@ -100,7 +100,7 @@ export class AnalysisWorker {
     }
 }
 
-/** Pauses an engine for the session once it failed too often, in either worker; engines are per language (ADR 0002). */
+/** Pauses an engine across its languages for the session when it fails too often in either worker (ADR 0003). */
 class CircuitBreaker {
     // Recent failure times per engine
     private readonly failures = new Map<string, number[]>();
@@ -122,9 +122,9 @@ class CircuitBreaker {
         return `The ${engine} engine failed ${MAX_FAILURES} times within ${FAILURE_WINDOW} and is paused for this session`;
     }
 
-    /** Records that the engine ran this session, for an issue report. */
-    recordUse(engine: string): void {
-        this.checkedLanguages.add(engine);
+    /** Records the checked language for an issue report. */
+    recordUse(languageId: string): void {
+        this.checkedLanguages.add(languageId);
     }
 
     recordFailure(engine: string): void {
@@ -149,7 +149,7 @@ interface CheckWorkerOptions {
 /** The typing or the background worker: one worker thread and its queue; the thread spawns on the first request. */
 class CheckWorker {
     private worker: Worker | undefined;
-    private running: { request: Request; deadline: NodeJS.Timeout; started: number; firstLoad: boolean } | undefined;
+    private running: { request: Request; engine: string; deadline: NodeJS.Timeout; started: number; firstLoad: boolean } | undefined;
     // At most one pending request per document: the newest wins
     private readonly pending = new Map<string, Request>();
     // Engines that answered in the current worker; the first run of any other also loads it
@@ -190,13 +190,15 @@ class CheckWorker {
         if (!request) return;
         this.pending.delete(request.key);
         const { breaker, name, log, now } = this.options;
-        const engine = request.document.languageId;
+        const { languageId } = request.document;
+        // An unsupported language id could also be the name of a registered engine.
+        const engine = engineOf(languageId) ?? `language:${languageId}`;
         const paused = breaker.pausedReason(engine);
         if (paused !== undefined) {
             request.resolve({ status: 'paused', reason: paused, deadlineExceeded: false });
             return this.next();
         }
-        breaker.recordUse(engine);
+        breaker.recordUse(languageId);
         this.worker ??= this.spawn();
         const firstLoad = !this.loaded.has(engine);
         const deadlineMs = firstLoad ? this.options.firstLoadMs : this.options.deadlineMs;
@@ -207,7 +209,7 @@ class CheckWorker {
             log?.warn(`${engine} Check took longer than ${deadlineMs} ms; the ${name} is restarted`);
             this.finish({ status: 'paused', reason: `The Check took longer than ${deadlineMs} ms`, deadlineExceeded: true }, false);
         }, deadlineMs);
-        this.running = { request, deadline, started: now(), firstLoad };
+        this.running = { request, engine, deadline, started: now(), firstLoad };
         this.worker.postMessage({ document: request.document, options: request.options } satisfies WorkerRequest);
     }
 
@@ -216,7 +218,7 @@ class CheckWorker {
     private finish(outcome: CheckOutcome, failure = outcome.status === 'paused'): void {
         if (!this.running) return;
         clearTimeout(this.running.deadline);
-        if (failure) this.options.breaker.recordFailure(this.running.request.document.languageId);
+        if (failure) this.options.breaker.recordFailure(this.running.engine);
         this.running.request.resolve(outcome);
         this.running = undefined;
         this.next();
@@ -230,15 +232,15 @@ class CheckWorker {
         worker.on('message', (reply: WorkerReply) => {
             if (worker !== this.worker) return;
             if (!this.running) return;
-            const { request, started, firstLoad } = this.running;
-            this.loaded.add(request.document.languageId);
+            const { request, engine, started, firstLoad } = this.running;
+            if (firstLoad && hasCheckableText(request.document)) this.loaded.add(engine);
             if ('result' in reply) this.finish({ status: 'done', result: reply.result, durationMs: now() - started, firstLoad });
             else if ('parseError' in reply) {
                 // The user's code, so the log, where the paused state links, says where only, never what the parser quotes
                 log?.warn(`${request.document.languageId} Check paused: parse error at ${logText(reply.position)}`);
                 this.finish({ status: 'paused', reason: reply.parseError, deadlineExceeded: false }, false);
             } else {
-                log?.error(`${request.document.languageId} engine failed: ${logText(reply.error)}`);
+                log?.error(`${engine} engine failed: ${logText(reply.error)}`);
                 this.finish({ status: 'paused', reason: reply.error, deadlineExceeded: false });
             }
         });
@@ -246,7 +248,7 @@ class CheckWorker {
         const stopped = (reason: string) => {
             if (worker !== this.worker) return;
             this.worker = undefined;
-            log?.error(logText(this.running ? `${this.running.request.document.languageId} engine: ${reason}` : reason));
+            log?.error(logText(this.running ? `${this.running.engine} engine: ${reason}` : reason));
             this.finish({ status: 'paused', reason, deadlineExceeded: false });
         };
         worker.on('error', (error: Error) => stopped(`The ${name} crashed: ${error.message}`));

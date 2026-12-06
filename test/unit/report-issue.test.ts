@@ -6,7 +6,7 @@ const environment = {
     editor: 'Visual Studio Code 1.124.0',
     os: 'darwin 25.6.0 (arm64)',
     remote: 'ssh-remote',
-    engines: { used: ['html', 'typescriptreact', 'vue'], paused: ['vue'] }
+    engines: { used: ['html', 'typescriptreact', 'vue', 'angular'], paused: ['jsx'] }
 };
 
 describe('Report Issue', () => {
@@ -20,7 +20,7 @@ describe('Report Issue', () => {
             '- Editor: Visual Studio Code 1.124.0',
             '- OS: darwin 25.6.0 (arm64)',
             '- Remote: ssh-remote',
-            '- Engines: html (used), jsx (used), vue (paused), svelte (not loaded), astro (not loaded), angular (not loaded)'
+            '- Engines: html (used), jsx (paused), vue (used), svelte (not loaded), astro (not loaded), angular (used)'
         ]) assert.ok(body.includes(line), `${line} missing from:\n${body}`);
     });
 
