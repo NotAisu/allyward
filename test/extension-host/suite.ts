@@ -123,6 +123,28 @@ suite(`Extension host (${trusted ? 'trusted' : 'untrusted'} workspace)`, () => {
         await imageAlt(1);
     });
 
+    test('an unreadable .allyward-baseline.json does not fall back to .allyproof-baseline.json', async () => {
+        const document = await open('baselined.html');
+        const folder = vscode.workspace.workspaceFolders![0].uri;
+        const current = vscode.Uri.joinPath(folder, '.allyward-baseline.json');
+        const old = vscode.Uri.joinPath(folder, '.allyproof-baseline.json');
+        const imageAlt = (count: number) => diagnosticsOf(document.uri, found => found.filter(d => code(d) === 'image-alt').length === count);
+        await imageAlt(1);
+        const content = await vscode.workspace.fs.readFile(current);
+        try {
+            await vscode.workspace.fs.delete(current);
+            await vscode.workspace.fs.writeFile(old, content);
+            await imageAlt(1);
+            await vscode.workspace.fs.createDirectory(current);
+            await imageAlt(2);
+        } finally {
+            await vscode.workspace.fs.delete(current, { recursive: true, useTrash: false }).then(undefined, () => undefined);
+            await vscode.workspace.fs.writeFile(current, content);
+            await vscode.workspace.fs.delete(old, { useTrash: false }).then(undefined, () => undefined);
+        }
+        await imageAlt(1);
+    });
+
     test('a read-only copy of a file, such as a diff side, gets no Findings', async () => {
         const copies = vscode.workspace.registerTextDocumentContentProvider('allyward-copy', {
             provideTextDocumentContent: () => '<html><body><img src="logo.png"></body></html>'

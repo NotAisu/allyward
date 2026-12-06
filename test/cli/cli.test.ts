@@ -202,6 +202,20 @@ describe('allyward check', function () {
         assert.ok(fs.existsSync(path.join(dir, '.allyward-baseline.json')));
     });
 
+    it('fails cleanly on an explicit missing baseline or a non-regular .allyward-baseline.json without falling back', () => {
+        const dir = repository({ 'Save.jsx': 'export const Main = () => <button id="save" />;' });
+        const missing = run(dir, ['check', '--baseline', 'missing.json']);
+        assert.strictEqual(missing.code, 2);
+        assert.match(missing.stderr, /missing\.json.*file does not exist/);
+
+        assert.strictEqual(run(dir, ['baseline']).code, 0);
+        fs.renameSync(path.join(dir, '.allyward-baseline.json'), path.join(dir, '.allyproof-baseline.json'));
+        fs.mkdirSync(path.join(dir, '.allyward-baseline.json'));
+        const unreadable = run(dir, ['check']);
+        assert.strictEqual(unreadable.code, 2);
+        assert.match(unreadable.stderr, /\.allyward-baseline\.json.*not a regular file/);
+    });
+
     it('keeps an allyproof/ rule setting of .vscode/settings.json applying after the rename to Allyward', () => {
         const settings = '{ "allyward.rules": { "allyproof/button-name": "off" } }';
         const result = run(repository({ 'Save.jsx': 'export const Main = () => <button id="save" />;', '.vscode/settings.json': settings }), ['check']);

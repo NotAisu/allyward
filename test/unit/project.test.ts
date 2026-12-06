@@ -1,9 +1,13 @@
 import * as assert from 'assert';
-import { projectTheme, type ProjectFiles } from '../../src/core/project';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { diskProject } from '../../src/cli/check';
+import { BaselineError, projectBaseline, projectTheme, type ProjectFiles } from '../../src/core/project';
 import { MAX_STYLESHEET_BYTES, MAX_STYLESHEETS } from '../../src/core/theme';
 
 // A project in memory; `read` records which files the Theme read
-function memoryProject(files: Record<string, string>, reads: string[] = []): ProjectFiles {
+function memoryProject(files: Record<string, string>, reads: string[] = []): Pick<ProjectFiles, 'list' | 'read'> {
     return {
         list: () => Promise.resolve(Object.keys(files)),
         read: (file, maxBytes) => {
@@ -15,6 +19,69 @@ function memoryProject(files: Record<string, string>, reads: string[] = []): Pro
 }
 
 describe('Project', () => {
+    function baselineInMemory(files: Record<string, string | Error>) {
+        return projectBaseline({
+            readConfig: file => {
+                const content = files[file];
+                return content instanceof Error ? Promise.reject(content) : Promise.resolve(content);
+            }
+        });
+    }
+
+    const emptyBaseline = { version: 1, findings: [] };
+
+    it('reports an unreadable new Baseline even when the old Baseline is valid', async () => {
+        await assert.rejects(() => baselineInMemory({
+            '.allyward-baseline.json': new Error('permission denied'),
+            '.allyproof-baseline.json': JSON.stringify(emptyBaseline)
+        }), /\.allyward-baseline\.json.*permission denied/);
+    });
+
+    it('has no Baseline when both names are absent', async () => {
+        assert.strictEqual(await baselineInMemory({}), undefined);
+    });
+
+    it('uses the old Baseline when the new name is absent', async () => {
+        assert.deepStrictEqual(await baselineInMemory({ '.allyproof-baseline.json': JSON.stringify(emptyBaseline) }), emptyBaseline);
+    });
+
+    it('uses a valid new Baseline without reading the old name', async () => {
+        assert.deepStrictEqual(await baselineInMemory({
+            '.allyward-baseline.json': JSON.stringify(emptyBaseline),
+            '.allyproof-baseline.json': new Error('permission denied')
+        }), emptyBaseline);
+    });
+
+    it('reports an invalid new Baseline even when the old Baseline is valid', async () => {
+        await assert.rejects(() => baselineInMemory({
+            '.allyward-baseline.json': '{"version":1,"findings":[null]}',
+            '.allyproof-baseline.json': JSON.stringify(emptyBaseline)
+        }), /\.allyward-baseline\.json.*not an Allyward baseline/);
+    });
+
+    it('reports an explicit missing Baseline cleanly', async () => {
+        await assert.rejects(
+            () => projectBaseline({ readConfig: () => Promise.resolve(undefined) }, 'missing.json'),
+            (error: unknown) => error instanceof BaselineError && /missing\.json.*file does not exist/.test(error.message)
+        );
+    });
+
+    it('treats an absent Baseline on disk as missing, and rejects a non-regular new Baseline without falling back', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'allyward-project-'));
+        try {
+            assert.strictEqual(await projectBaseline(diskProject(dir)), undefined);
+            fs.writeFileSync(path.join(dir, '.allyproof-baseline.json'), JSON.stringify(emptyBaseline));
+            assert.deepStrictEqual(await projectBaseline(diskProject(dir)), emptyBaseline);
+            fs.mkdirSync(path.join(dir, '.allyward-baseline.json'));
+            await assert.rejects(
+                () => projectBaseline(diskProject(dir)),
+                (error: unknown) => error instanceof BaselineError && /\.allyward-baseline\.json.*not a regular file/.test(error.message)
+            );
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
     it('has no Theme without stylesheets', async () => {
         assert.strictEqual(await projectTheme(memoryProject({ 'index.html': '<p>a</p>' })), undefined);
     });

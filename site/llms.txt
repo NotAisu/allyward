@@ -41,6 +41,7 @@ Maintained, feature-complete: security fixes, dependency updates, bug fixes, and
 - Official MCP Registry: `io.github.NotAisu/allyward`
 - Transport: stdio, offline, read-only (no network requests, no AI, no file writes).
 - Tools & resources: `check` (files, folders, or proposed code), `explain_rule`, `list_rules`, `allyward://rules/<ruleId>`, and the `allyward_review` prompt.
+- The repository Baseline applies when the repository root is inside an authorized MCP root. If the client authorizes only a subfolder, Findings covered by the parent Baseline can count as blocking.
 - Works with VS Code, Claude Code, Cursor, Codex, Windsurf, Cline, Roo Code, Zed, and Gemini CLI.
 
 ### Agent Skills

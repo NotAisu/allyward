@@ -4,11 +4,11 @@ import * as path from 'path';
 import { AnalysisWorker } from '../analysis-worker';
 import { checkLanguageId, type AnalysisOptions, type Severity } from '../core/analysis';
 import { workspaceLanguageId } from '../core/languages';
-import { BASELINE_FILES, projectTheme, type ProjectFiles } from '../core/project';
-import { baselinedIn, elementOf, matchBaseline, parseBaseline, type Baseline } from '../core/baseline';
+import { projectTheme, type ProjectFiles } from '../core/project';
+import { baselinedIn, elementOf, matchBaseline, type Baseline } from '../core/baseline';
 import { checkedFile, type FileOutput } from '../core/checked-file';
 import { SCHEMA_VERSION, type CheckOutput } from './output';
-import { ConfigError, optionsFromSettings } from './settings';
+import { optionsFromSettings } from './settings';
 
 // The Check of the command line's front ends (`check` and `mcp`): the same sources, settings and JSON result
 
@@ -32,8 +32,8 @@ export async function settingsOf(root: string): Promise<AnalysisOptions> {
     return theme ? { ...options, theme } : options;
 }
 
-/** The project at `root` on disk: the files Git does not ignore. A symlink may point out of the project, so only regular files are read. */
-export function diskProject(root: string): ProjectFiles {
+/** The project at `root` on disk. Stylesheets exclude symlinks and the files Git ignores. */
+export function diskProject(root: string, authorizeConfig?: (file: string) => void): ProjectFiles {
     return {
         list: () => Promise.resolve(projectFiles(root)),
         read: (file, maxBytes) => {
@@ -44,19 +44,24 @@ export function diskProject(root: string): ProjectFiles {
             } catch {
                 return Promise.resolve(undefined);
             }
-        }
+        },
+        readConfig: file => readConfig(path.resolve(root, file), authorizeConfig)
     };
 }
 
-/** The baseline a check compares against: the file named, else the first of `BASELINE_FILES` at the root, if any. */
-export function projectBaseline(root: string, named?: string): Baseline | undefined {
-    const file = named === undefined ? BASELINE_FILES.map(name => path.join(root, name)).find(file => fs.existsSync(file)) : path.resolve(root, named);
-    if (file === undefined) return undefined;
+async function readConfig(file: string, authorize?: (file: string) => void): Promise<string | undefined> {
+    let stat: fs.Stats;
     try {
-        return parseBaseline(fs.readFileSync(file, 'utf-8'));
+        stat = await fs.promises.lstat(file);
     } catch (error) {
-        throw new ConfigError(`The baseline ${file} cannot be read: ${(error as Error).message}`);
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+        throw error;
     }
+    const resolved = stat.isSymbolicLink() ? await fs.promises.realpath(file) : file;
+    authorize?.(resolved);
+    if (resolved !== file) stat = await fs.promises.stat(resolved);
+    if (!stat.isFile()) throw new Error('not a regular file');
+    return new TextDecoder().decode(await fs.promises.readFile(resolved));
 }
 
 export function git(root: string, args: string[]): string {
