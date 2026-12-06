@@ -1,5 +1,9 @@
 import * as assert from 'assert';
-import { projectBaseline, projectTheme, type ProjectFiles } from '../../src/core/project';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { diskProject } from '../../src/cli/check';
+import { BaselineError, projectBaseline, projectTheme, type ProjectFiles } from '../../src/core/project';
 import { MAX_STYLESHEET_BYTES, MAX_STYLESHEETS } from '../../src/core/theme';
 
 // A project in memory; `read` records which files the Theme read
@@ -53,6 +57,29 @@ describe('Project', () => {
             '.allyward-baseline.json': '{"version":1,"findings":[null]}',
             '.allyproof-baseline.json': JSON.stringify(emptyBaseline)
         }), /\.allyward-baseline\.json.*not an Allyward baseline/);
+    });
+
+    it('reports an explicit missing Baseline cleanly', async () => {
+        await assert.rejects(
+            () => projectBaseline({ readConfig: () => Promise.resolve(undefined) }, 'missing.json'),
+            (error: unknown) => error instanceof BaselineError && /missing\.json.*file does not exist/.test(error.message)
+        );
+    });
+
+    it('treats an absent Baseline on disk as missing, and rejects a non-regular new Baseline without falling back', async () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'allyward-project-'));
+        try {
+            assert.strictEqual(await projectBaseline(diskProject(dir)), undefined);
+            fs.writeFileSync(path.join(dir, '.allyproof-baseline.json'), JSON.stringify(emptyBaseline));
+            assert.deepStrictEqual(await projectBaseline(diskProject(dir)), emptyBaseline);
+            fs.mkdirSync(path.join(dir, '.allyward-baseline.json'));
+            await assert.rejects(
+                () => projectBaseline(diskProject(dir)),
+                (error: unknown) => error instanceof BaselineError && /\.allyward-baseline\.json.*not a regular file/.test(error.message)
+            );
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('has no Theme without stylesheets', async () => {
