@@ -18,13 +18,96 @@ export interface FileFindings {
     findings: LocatedFinding[];
     /** `line`: 1-based line of the element a likely failure points at. */
     needsReview: (NeedsReview & { line?: number })[];
-    /** Why the Check is paused for this file, or why this large file is checked on save only after its Check overran the deadline; its last Findings stay. */
-    status?: CheckStatus;
+    /** Why the last Check paused. Its previous Findings stay. */
+    pausedReason?: string;
+    /** Why the file is checked only on save. */
+    checkedOnSaveReason?: string;
 }
 
-export interface CheckStatus {
-    kind: 'paused' | 'checked-on-save';
-    reason: string;
+interface FileState {
+    name: string;
+    check: LocatedFinding[];
+    ai: LocatedFinding[];
+    needsReview: FileFindings['needsReview'];
+    pausedReason?: string;
+    checkedOnSaveReason?: string;
+}
+
+/** Per-file Findings, pause state, and save-only schedule; `FindingsTree` renders it in VS Code. */
+export class FindingsStore {
+    private readonly files = new Map<string, FileState>();
+
+    setCheck(uri: string, name: string, check: LocatedFinding[], needsReview: FileFindings['needsReview']): void {
+        const state = this.state(uri, name);
+        state.check = check;
+        state.needsReview = needsReview;
+        state.pausedReason = undefined;
+    }
+
+    /** The last Findings stay while the Check is paused. */
+    setPaused(uri: string, name: string, reason: string | undefined): boolean {
+        const state = reason === undefined ? this.files.get(uri) : this.state(uri, name);
+        if (!state || state.pausedReason === reason) return false;
+        state.pausedReason = reason;
+        return true;
+    }
+
+    /** Updates the schedule shown beside the file's last Check without altering pause state. */
+    setCheckedOnSave(uri: string, name: string, reason: string | undefined): boolean {
+        const state = reason === undefined ? this.files.get(uri) : this.state(uri, name);
+        if (!state || state.checkedOnSaveReason === reason) return false;
+        state.checkedOnSaveReason = reason;
+        return true;
+    }
+
+    setAI(uri: string, name: string, ai: LocatedFinding[]): void {
+        this.state(uri, name).ai = ai;
+    }
+
+    deleteCheck(uri: string): boolean {
+        const state = this.files.get(uri);
+        if (!state) return false;
+        Object.assign(state, { check: [], needsReview: [], pausedReason: undefined, checkedOnSaveReason: undefined });
+        this.removeIfEmpty(uri, state);
+        return true;
+    }
+
+    deleteAI(uri: string): boolean {
+        const state = this.files.get(uri);
+        if (!state) return false;
+        state.ai = [];
+        this.removeIfEmpty(uri, state);
+        return true;
+    }
+
+    get(uri: string): FileFindings | undefined {
+        const state = this.files.get(uri);
+        return state && toFile(uri, state);
+    }
+
+    all(): FileFindings[] {
+        return [...this.files].map(([uri, state]) => toFile(uri, state));
+    }
+
+    private state(uri: string, name: string): FileState {
+        let state = this.files.get(uri);
+        if (!state) {
+            state = { name, check: [], ai: [], needsReview: [] };
+            this.files.set(uri, state);
+        }
+        return state;
+    }
+
+    private removeIfEmpty(uri: string, state: FileState): void {
+        if (!state.check.length && !state.ai.length && !state.needsReview.length && state.pausedReason === undefined && state.checkedOnSaveReason === undefined) {
+            this.files.delete(uri);
+        }
+    }
+}
+
+function toFile(uri: string, state: FileState): FileFindings {
+    const { name, check, ai, needsReview, pausedReason, checkedOnSaveReason } = state;
+    return { uri, name, findings: [...check, ...ai], needsReview, pausedReason, checkedOnSaveReason };
 }
 
 interface NodeText {
@@ -53,7 +136,8 @@ export function findingsTree(files: FileFindings[], filters: ReadonlySet<Filter>
             const children = fileChildren(file, filters);
             const findings = children.filter(node => node.kind === 'criterion').reduce((sum, node) => sum + node.children!.length, 0);
             const parts = [file.name, count(findings, 'Finding')];
-            if (file.status) parts.push(file.status.kind === 'paused' ? 'Check paused' : 'checked on save');
+            if (file.pausedReason !== undefined) parts.push('Check paused');
+            if (file.checkedOnSaveReason !== undefined) parts.push('checked on save');
             if (filters.has('needs-review') && file.needsReview.length > 0) parts.push(`${file.needsReview.length} Needs Review`);
             return { kind: 'file', uri: file.uri, label: file.name, accessibilityLabel: parts.join(', '), children };
         })
@@ -64,8 +148,8 @@ function fileChildren(file: FileFindings, filters: ReadonlySet<Filter>): TreeNod
     const findings = file.findings.filter(({ finding }) => filters.has(finding.layer));
     const children = byCriterion(file.uri, findings);
     // A paused Check must never read as "no Findings", so it shows whatever the filters
-    if (file.status?.kind === 'paused') {
-        const { reason } = file.status;
+    if (file.pausedReason !== undefined) {
+        const reason = file.pausedReason;
         children.unshift({
             kind: 'paused',
             reason,
@@ -74,9 +158,8 @@ function fileChildren(file: FileFindings, filters: ReadonlySet<Filter>): TreeNod
             accessibilityLabel: `Check paused: ${reason}. The last Findings stay.`
         });
     }
-    // A large file is not a broken engine, so it reads as a schedule, not as a pause
-    if (file.status?.kind === 'checked-on-save') {
-        const { reason } = file.status;
+    if (file.checkedOnSaveReason !== undefined) {
+        const reason = file.checkedOnSaveReason;
         children.unshift({
             kind: 'checked-on-save',
             label: 'Checked on save',
@@ -153,17 +236,19 @@ const SHOW = 'Click to show the Findings.';
 
 /** The status bar item for the current file. */
 export function statusSummary(file: FileFindings): StatusSummary {
-    if (file.status?.kind === 'paused') {
-        const detail = `${file.status.reason}. The last Findings stay.`;
+    if (file.pausedReason !== undefined) {
+        const saveOnly = file.checkedOnSaveReason !== undefined;
+        const label = saveOnly ? 'Check paused · Checked on save' : 'Check paused';
+        const detail = `${file.pausedReason}. The last Findings stay.` + (saveOnly ? ' The Check retries when you save.' : '');
         return {
-            text: '$(debug-pause) Check paused',
+            text: `$(debug-pause) ${label}`,
             tooltip: `${detail} Click to show the log.`,
-            accessibilityLabel: `Accessibility: Check paused: ${detail} Activate to show the log.`,
+            accessibilityLabel: `Accessibility: ${label}: ${detail} Activate to show the log.`,
             showsLog: true
         };
     }
-    if (file.status?.kind === 'checked-on-save') {
-        const detail = onSaveDetail(file.status.reason);
+    if (file.checkedOnSaveReason !== undefined) {
+        const detail = onSaveDetail(file.checkedOnSaveReason);
         return {
             text: '$(save) Checked on save',
             tooltip: `${detail} ${SHOW}`,

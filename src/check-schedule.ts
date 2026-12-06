@@ -13,8 +13,8 @@ export interface CheckScheduleOptions {
  */
 export class CheckSchedule {
     private readonly timers = new Map<string, NodeJS.Timeout>();
-    // Documents never checked with unsaved changes
-    private readonly saveOnly = new Set<string>();
+    // Why a document is checked only on save
+    private readonly saveOnly = new Map<string, string>();
     // The version of each document whose Check last ran, whatever its outcome
     private readonly checkedVersions = new Map<string, number>();
     private readonly debounceMs: number;
@@ -40,17 +40,19 @@ export class CheckSchedule {
         return !unsaved || !this.saveOnly.has(key);
     }
 
-    /** Whether the document is checked on save only; its Check is then a background request with the longer deadline. */
-    onSaveOnly(key: string): boolean {
-        return this.saveOnly.has(key);
+    /** Why the document is checked on save only, with the longer background deadline. */
+    saveOnlyReason(key: string): string | undefined {
+        return this.saveOnly.get(key);
     }
 
-    /** Judges the document by its last warm run; a run that also loaded its engine says nothing about the document. */
-    measured(key: string, outcome: CheckOutcome): void {
-        if (outcome.status === 'paused' && outcome.deadlineExceeded) this.saveOnly.add(key);
-        if (outcome.status !== 'done' || outcome.firstLoad) return;
-        if (outcome.durationMs > this.budgetMs) this.saveOnly.add(key);
-        else this.saveOnly.delete(key);
+    /** Records and returns the reason for checking on save only. First loads count only if they miss the deadline. */
+    measured(key: string, outcome: CheckOutcome): string | undefined {
+        if (outcome.status === 'paused' && outcome.deadlineExceeded) this.saveOnly.set(key, outcome.reason);
+        if (outcome.status === 'done' && !outcome.firstLoad) {
+            if (outcome.durationMs > this.budgetMs) this.saveOnly.set(key, `The Check took longer than the ${this.budgetMs} ms typing budget`);
+            else this.saveOnly.delete(key);
+        }
+        return this.saveOnlyReason(key);
     }
 
     /** Records that the Check of this version of the document ran, with Findings, paused or over its deadline. */

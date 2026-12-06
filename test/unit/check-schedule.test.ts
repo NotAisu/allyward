@@ -36,25 +36,27 @@ describe('CheckSchedule', () => {
         assert.deepStrictEqual(checked.sort(), ['a', 'b']);
     });
 
-    it('checks a document whose last warm run was over the budget on save only', async () => {
+    it('explains why a warm Check over the budget switches the document to Checked on save', async () => {
         schedule = new CheckSchedule({ debounceMs: 10, budgetMs: 150 });
         let checks = 0;
 
-        schedule.measured('a', done(151));
+        const reason = schedule.measured('a', done(151));
         schedule.changed('a', () => checks++);
         await sleep(30);
 
         assert.strictEqual(checks, 0);
         assert.strictEqual(schedule.mayCheck('a', { unsaved: true }), false);
         assert.strictEqual(schedule.mayCheck('a', { unsaved: false }), true);
+        assert.strictEqual(reason, 'The Check took longer than the 150 ms typing budget');
     });
 
     it('checks a document on change again once a warm run is within the budget', () => {
         schedule = new CheckSchedule({ budgetMs: 150 });
 
         schedule.measured('a', done(400));
-        schedule.measured('a', done(20));
+        const reason = schedule.measured('a', done(20));
 
+        assert.strictEqual(reason, undefined);
         assert.strictEqual(schedule.mayCheck('a', { unsaved: true }), true);
     });
 
@@ -69,8 +71,9 @@ describe('CheckSchedule', () => {
     it('checks a document whose Check missed its deadline on save only', () => {
         schedule = new CheckSchedule();
 
-        schedule.measured('a', { status: 'paused', reason: 'The Check took longer than 1000 ms', deadlineExceeded: true });
+        const reason = schedule.measured('a', { status: 'paused', reason: 'The Check took longer than 1000 ms', deadlineExceeded: true });
 
+        assert.strictEqual(reason, 'The Check took longer than 1000 ms');
         assert.strictEqual(schedule.mayCheck('a', { unsaved: true }), false);
     });
 
@@ -80,8 +83,8 @@ describe('CheckSchedule', () => {
         schedule.measured('a', done(400));
         schedule.measured('b', done(20));
 
-        assert.strictEqual(schedule.onSaveOnly('a'), true);
-        assert.strictEqual(schedule.onSaveOnly('b'), false);
+        assert.strictEqual(schedule.saveOnlyReason('a'), 'The Check took longer than the 150 ms typing budget');
+        assert.strictEqual(schedule.saveOnlyReason('b'), undefined);
     });
 
     it('knows which version of a document was checked, so showing it again does not check it again', () => {

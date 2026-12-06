@@ -63,19 +63,23 @@ export class CheckDiagnostics implements vscode.HoverProvider, vscode.Disposable
         if (!this.worker || !this.schedule.mayCheck(uri, { unsaved: document.isDirty })) return;
         const version = document.version;
         const text = document.getText();
-        // A file checked on save only overran the typing deadline, so its Check gets the longer background one
-        const background = this.schedule.onSaveOnly(uri);
+        // A file checked on save only gets the longer background deadline
+        const background = this.schedule.saveOnlyReason(uri) !== undefined;
         const outcome = await this.worker.check(uri, { languageId: checkLanguageId(document.languageId, document.fileName), text }, this.options(document), { background });
-        // How long the run took counts even when the document changed meanwhile
-        this.schedule.measured(uri, outcome);
-        if (outcome.status === 'dropped' || document.isClosed || document.version !== version) return;
+        if (outcome.status === 'dropped' || document.isClosed) return;
+        // The schedule can change even when this version's Findings are already stale.
+        const previousReason = this.schedule.saveOnlyReason(uri);
+        const saveOnlyReason = this.schedule.measured(uri, outcome);
+        if (previousReason !== saveOnlyReason) this.tree.setCheckedOnSave(document.uri, saveOnlyReason);
+        if (document.version !== version) return;
         this.schedule.checked(uri, version);
         this.shownFiles.add(uri);
-        // A paused Check keeps its state; a baseline change has nothing to filter again
-        if (outcome.status === 'paused') this.checkResults.delete(uri);
-        // The schedule now checks a file that overran its deadline on save only
-        if (outcome.status === 'paused' && outcome.deadlineExceeded) return this.tree.setCheckedOnSave(document.uri, outcome.reason);
-        if (outcome.status === 'paused') return this.tree.setPaused(document.uri, outcome.reason);
+        if (outcome.status === 'paused') {
+            // A paused Check keeps its state; a baseline change has nothing to filter again
+            this.checkResults.delete(uri);
+            this.tree.setPaused(document.uri, outcome.deadlineExceeded ? undefined : outcome.reason);
+            return;
+        }
         this.checkResults.set(uri, { document, version, text, result: outcome.result });
         await this.show(uri);
     }
