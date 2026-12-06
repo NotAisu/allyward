@@ -316,7 +316,8 @@
         "allyward.aiReview.auto": {
           "type": "boolean",
           "default": false,
-          "description": "Also start an AI Review of the active file when it is saved. Off by default: code is only sent to the AI provider when you start a review."
+          "scope": "application",
+          "description": "Also start an AI Review of the active file when it is saved. Off by default: code is only sent to the AI provider when you start a review. Only your user settings can turn it on, never a workspace."
         },
         "allyward.hideBaselinedFindings": {
           "type": "boolean",

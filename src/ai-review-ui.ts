@@ -11,8 +11,12 @@ const SKILL_PATH = ['skills', 'allyward', 'SKILL.md'];
 const CACHE_KEY = 'allyward.aiReview.cache';
 // The oldest entries go once the cache is full, so entries of an earlier Skill or model cannot pile up
 const CACHE_ENTRIES = 1000;
-// Per provider, so switching to another provider shows the notice again
-const noticeKey = (provider: Provider) => `allyward.aiReview.noticeShown.${provider}`;
+// Per provider, and for a local model per endpoint, so code never goes to a new place without the notice
+function noticeKey(provider: Provider): string {
+    return provider === 'local'
+        ? `allyward.aiReview.noticeShown.local:${localSettings().endpoint}`
+        : `allyward.aiReview.noticeShown.${provider}`;
+}
 
 type Provider = 'copilot' | 'local';
 
@@ -184,7 +188,10 @@ export class AIReview implements vscode.Disposable {
     private async acceptNotice(model: ModelPort, chosen: Provider): Promise<boolean> {
         const answer = await vscode.window.showInformationMessage(
             'AI Review sends the code of the current file to the AI provider.',
-            { modal: true, detail: `Provider: ${model.name}. The review only runs when you start it.` },
+            {
+                modal: true,
+                detail: `Provider: ${model.name}${chosen === 'local' ? ` at ${localSettings().endpoint}` : ''}. The review only runs when you start it.`
+            },
             'Start AI Review'
         );
         if (answer !== 'Start AI Review') return false;
