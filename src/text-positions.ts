@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { positionsOf } from './workspace-check';
+import { positionsOf } from './core/offsets';
 
 /** Editor positions of offsets in `text`, for a Check result whose text is not, or no longer, an open document's. */
 export function positionAtIn(text: string): (offset: number) => vscode.Position {

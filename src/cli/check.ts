@@ -6,7 +6,8 @@ import { checkLanguageId, type AnalysisOptions, type Severity } from '../core/an
 import { workspaceLanguageId } from '../core/languages';
 import { buildTheme, isStylesheet, MAX_STYLESHEET_BYTES, MAX_STYLESHEETS } from '../core/theme';
 import { baselinedIn, elementOf, matchBaseline, type Baseline } from '../core/baseline';
-import { checkedFile, SCHEMA_VERSION, type CheckOutput, type FileOutput } from './output';
+import { checkedFile, type FileOutput } from '../core/checked-file';
+import { SCHEMA_VERSION, type CheckOutput } from './output';
 import { optionsFromSettings } from './settings';
 
 // The Check of the command line's front ends (`check` and `mcp`): the same sources, settings and JSON result

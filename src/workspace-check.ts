@@ -4,7 +4,7 @@ import type { CheckOutcome } from './analysis-worker';
 import { AnalysisDocument, AnalysisOptions, checkLanguageId, Finding, isChecked } from './core/analysis';
 import { workspaceLanguageId } from './core/languages';
 import type { ReportFile } from './core/report';
-import { checkedFile } from './cli/output';
+import { checkedFile } from './core/checked-file';
 
 // The project-wide Check (#34) as plain logic; workspace-check-ui.ts finds the files and shows the results in VS Code
 
@@ -194,19 +194,4 @@ export async function checkForReport(files: WorkspaceFile[], host: ReportCheckHo
     }
     run.progress(files.length, files.length);
     return report;
-}
-
-/** The 0-based line and character of each offset into `text`, as VS Code counts lines of a file that is not open. */
-export function positionsOf(text: string): (offset: number) => { line: number; character: number } {
-    const starts = [0, ...[...text.matchAll(/\r\n|\r|\n/g)].map(m => m.index + m[0].length)];
-    return offset => {
-        let low = 0;
-        let high = starts.length - 1;
-        while (low < high) {
-            const middle = (low + high + 1) >> 1;
-            if (starts[middle] <= offset) low = middle;
-            else high = middle - 1;
-        }
-        return { line: low, character: offset - starts[low] };
-    };
 }

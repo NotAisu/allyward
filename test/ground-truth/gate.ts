@@ -31,7 +31,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { AnalysisWorker } from '../../src/analysis-worker';
 import * as source from '../../src/core/analysis';
 import type { Finding, NeedsReview, TextRange } from '../../src/core/analysis';
-import type { CheckOutput, Location } from '../../src/cli/output';
+import type { Location } from '../../src/core/checked-file';
+import type { CheckOutput } from '../../src/cli/output';
 import { buildTheme, type StyleSheet } from '../../src/core/theme';
 import { GroundTruthSet, Tally, addTallies, precision, recall, scoreCase } from './ground-truth';
 import { CaseJudgements, Judged, MIN_FIELD_FILES, ProofStatus, addJudged, caseChanges, judgeCase, judgeMatches, lineAt, proofChanges, proofStatus, repeatedEvidence, ruleMatches } from './proof';

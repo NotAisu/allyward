@@ -33,7 +33,8 @@ describe('a11y_check tool', () => {
 
             const output = await run({ code, languageId: 'html' });
 
-            assert.deepStrictEqual(output.findings.filter(f => f.criteria.includes('1.1.1')).map(f => f.line), [3], JSON.stringify(lineBreak));
+            // VS Code does not break lines at U+2028 (#202)
+            assert.deepStrictEqual(output.findings.filter(f => f.criteria.includes('1.1.1')).map(f => f.line), [lineBreak === '\u2028' ? 1 : 3], JSON.stringify(lineBreak));
         }
     });
 });
