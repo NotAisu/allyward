@@ -1,6 +1,6 @@
 # Allyward
 
-> Local, offline WCAG 2.2 A/AA static accessibility checker for HTML, React (JSX/TSX), Vue, Svelte, Angular, and Astro. Version 1.4.2, MIT-licensed, zero telemetry, zero accounts, and zero workspace code execution.
+> Local, offline WCAG 2.2 A/AA static accessibility checker for HTML, React (JSX/TSX), Vue, Svelte, Angular, and Astro. Version 1.4.3, MIT-licensed, zero telemetry, zero accounts, and zero workspace code execution.
 
 Allyward checks source code statically while you write, in CI, or inside coding agents. Only Proven rules (82 Proven rules across 7 formats; 7,374 of 7,374 correct = 100% measured precision, >= 95% Clopper-Pearson lower bound at 95% confidence) report blocking Findings. Unproven rules and criteria only the rendered page decides (contrast that is not certain from source, target size) are listed under Needs Review instead of silent passes.
 
@@ -37,7 +37,7 @@ Maintained, feature-complete: security fixes, dependency updates, bug fixes, and
 - List rules and proof status: `npx allyward rules --format json`
 
 ### Local stdio MCP Server
-- Command: `npx -y allyward@1.4.2 mcp`
+- Command: `npx -y allyward@1.4.3 mcp`
 - Official MCP Registry: `io.github.NotAisu/allyward`
 - Transport: stdio, offline, read-only (no network requests, no AI, no file writes).
 - Tools & resources: `check` (files, folders, or proposed code), `explain_rule`, `list_rules`, `allyward://rules/<ruleId>`, and the `allyward_review` prompt.
@@ -50,14 +50,14 @@ Maintained, feature-complete: security fixes, dependency updates, bug fixes, and
 
 ### Claude Code Plugin
 - Manifest: `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `.mcp.json` in `NotAisu/allyward`, copied by each release to `NotAisu/allyward-plugin`; install with `/plugin install allyward --marketplace NotAisu/allyward-plugin`
-- Bundles the pinned stdio MCP server (`npx -y allyward@1.4.2 mcp`), `skills/allyward/SKILL.md`, and `skills/allyward-browser-audit/SKILL.md`.
+- Bundles the pinned stdio MCP server (`npx -y allyward@1.4.3 mcp`), `skills/allyward/SKILL.md`, and `skills/allyward-browser-audit/SKILL.md`.
 
 ### Cursor Plugin
 - Manifest: `.cursor-plugin/plugin.json` and `.cursor/rules/allyward.mdc` in `NotAisu/allyward`
-- Bundles the pinned stdio MCP server (`npx -y allyward@1.4.2 mcp`), `skills/allyward/SKILL.md`, and the check-first Cursor rule.
+- Bundles the pinned stdio MCP server (`npx -y allyward@1.4.3 mcp`), `skills/allyward/SKILL.md`, and the check-first Cursor rule.
 
 ### GitHub Action
-- Action: `NotAisu/allyward` (e.g. `uses: NotAisu/allyward@v1.4.2`)
+- Action: `NotAisu/allyward` (e.g. `uses: NotAisu/allyward@v1.4.3`)
 - Checks pull request diffs, fails on blocking Findings, and uploads SARIF code scanning alerts.
 - Inputs: `base`, `paths`, `baseline`, `fail-on`, `upload-sarif`.
 

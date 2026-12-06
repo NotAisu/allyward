@@ -2,12 +2,15 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
-## Unreleased
+## 1.4.3
 
 - The command line, the MCP server and `a11y_check` count lines as the editor does: U+2028 and U+2029 no longer start a new line in their results (#202).
-- The MCP `check` tool applies the committed `.allyward-baseline.json` as `allyward check` does: Findings it covers are `baselined` and not `blocking`, and an unreadable baseline is a tool error (#203).
 - The editor and the command line build the Theme from the same stylesheets: the first 2000 by path outside `node_modules` and dot folders that `.gitignore` leaves. Before, the command line also read dot folders and the editor ignored `.gitignore`. The editor reads only the workspace folder's own `.gitignore` files, not `.git/info/exclude` or Git's global excludes (#203).
-- `a11y_check` applies the settings and Theme of the checked file's workspace folder in a multi-root workspace (#203).
+- The editor, command line and MCP server share the same Baseline lookup and error handling: Findings covered by `.allyward-baseline.json` are `baselined` and not `blocking`, an unreadable or invalid `.allyward-baseline.json` reports an error instead of falling back silently to `.allyproof-baseline.json`, and the MCP `check` tool applies the repository Baseline to subfolders when the client authorizes the repository root (#203, #212).
+- `a11y_check` applies the settings and Theme of the checked file's workspace folder in a multi-root workspace and resolves relative `filePath` values across every workspace folder, accepting folder-prefixed paths such as `web/src/App.vue` and returning candidate absolute paths when a relative path is ambiguous (#203, #212).
+- The Check worker shares its engine failure limit and first-load deadline across languages handled by the same engine, such as JSX and TSX (#213).
+- When a warm Check exceeds the typing budget, the Findings tree and status bar show **Checked on save** instead of leaving the switch silent (#214).
+- The bundled `eslint-plugin-astro` is updated to 3.2.3.
 
 ## 1.4.2
 
