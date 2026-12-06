@@ -4,8 +4,9 @@ import { parseArgs } from 'util';
 import { type Severity } from '../core/analysis';
 import { markdownReport } from '../core/report';
 import { workspaceLanguageId } from '../core/languages';
-import { baselineOf, parseBaseline, type Baseline } from '../core/baseline';
-import { checkAll, diskSource, elementAt, git, isRepository, posix, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
+import { baselineOf } from '../core/baseline';
+import { BASELINE_FILES } from '../core/project';
+import { checkAll, diskSource, elementAt, git, isRepository, posix, projectBaseline, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
 import { serve } from './mcp';
 import { explanation, ruleList } from './rules';
 import { helpBanner, sarif, supportsColor, text, type CheckOutput } from './output';
@@ -16,9 +17,6 @@ import manifest from '../../package.json';
 // and the checked project is data, never executed.
 
 const EXIT = { clean: 0, blocking: 1, usage: 2, unchecked: 3 } as const;
-const DEFAULT_BASELINE = '.allyward-baseline.json';
-// Read when the default baseline is absent, never written (#155): a baseline committed before the rename to Allyward
-const OLD_DEFAULT_BASELINE = '.allyproof-baseline.json';
 const VERSION = manifest.version;
 
 // What `allyward check --format` writes for each format
@@ -81,17 +79,18 @@ async function main(argv: string[]): Promise<number> {
     if (values.stdin && !values['stdin-filename']) throw new UsageError('--stdin needs --stdin-filename <path>');
 
     const root = repositoryRoot();
-    const options = settingsOf(root);
+    const options = await settingsOf(root);
     const sources = values.stdin ? [stdinSource(root, values['stdin-filename']!)]
         : values.staged ? stagedSources(root)
             : values.changed !== undefined ? changedSources(root, values.changed)
                 : treeSources(root, args.length ? args : ['.']);
-    const baselineFile = path.resolve(root, values.baseline ?? DEFAULT_BASELINE);
-    const baseline = command === 'check' ? baselineToRead(root, values.baseline, baselineFile) : undefined;
+    const baseline = command === 'check' ? projectBaseline(root, values.baseline) : undefined;
 
     const output = await checkAll(sources, options, baseline, SEVERITY_RANK[values['fail-on'] as Severity]);
     if (command === 'baseline') {
         const findings = output.files.flatMap(file => file.findings.map(f => ({ ruleId: f.ruleId, file: file.file, element: elementAt(sources, file.file, f.range.start.offset) })));
+        // The baseline is written to the new name only, never to the old one (#155)
+        const baselineFile = path.resolve(root, values.baseline ?? BASELINE_FILES[0]);
         fs.writeFileSync(baselineFile, JSON.stringify(baselineOf(findings), null, 2) + '\n');
         process.stdout.write(`Wrote ${findings.length} Findings to ${path.relative(process.cwd(), baselineFile) || baselineFile}\n`);
         return output.summary.failedFiles ? EXIT.unchecked : EXIT.clean;
@@ -111,21 +110,6 @@ function repositoryRoot(): string {
         return git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
     } catch {
         return process.cwd();
-    }
-}
-
-// The baseline a check compares against: the one named, else the default one, else one at the old default path
-function baselineToRead(root: string, named: string | undefined, file: string): Baseline | undefined {
-    if (named !== undefined || fs.existsSync(file)) return readBaseline(file);
-    const old = path.resolve(root, OLD_DEFAULT_BASELINE);
-    return fs.existsSync(old) ? readBaseline(old) : undefined;
-}
-
-function readBaseline(file: string): Baseline {
-    try {
-        return parseBaseline(fs.readFileSync(file, 'utf-8'));
-    } catch (error) {
-        throw new ConfigError(`The baseline ${file} cannot be read: ${(error as Error).message}`);
     }
 }
 

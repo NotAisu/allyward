@@ -2,10 +2,7 @@ import * as vscode from 'vscode';
 import { baselinedIn, parseBaseline, repositoryRootOf, type Baseline } from './core/baseline';
 import type { AnalysisResult, Finding } from './core/analysis';
 import { logText } from './core/log-text';
-
-// The command line's default baseline files (#79) at the repository root; the old name is read when the new one is
-// absent (#155)
-const BASELINE_FILES = ['.allyward-baseline.json', '.allyproof-baseline.json'];
+import { BASELINE_FILES } from './core/project';
 
 /**
  * The editor's view of the committed baseline (#39): which Findings the `.allyward-baseline.json` that

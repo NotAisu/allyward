@@ -2,6 +2,13 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
+## Unreleased
+
+- The command line, the MCP server and `a11y_check` count lines as the editor does: U+2028 and U+2029 no longer start a new line in their results (#202).
+- The MCP `check` tool applies the committed `.allyward-baseline.json` as `allyward check` does: Findings it covers are `baselined` and not `blocking`, and an unreadable baseline is a tool error (#203).
+- The editor and the command line build the Theme from the same stylesheets: the first 2000 by path outside `node_modules` and dot folders that `.gitignore` leaves. Before, the command line also read dot folders and the editor ignored `.gitignore`. The editor reads only the workspace folder's own `.gitignore` files, not `.git/info/exclude` or Git's global excludes (#203).
+- `a11y_check` applies the settings and Theme of the checked file's workspace folder in a multi-root workspace (#203).
+
 ## 1.4.2
 
 - AI Review shows its privacy notice again for each provider, and for a local model for each endpoint, before code goes there for the first time. Before, one notice covered every provider and endpoint (#198).
