@@ -95,8 +95,10 @@ jobs:
             echo "io.github.NotAisu/allyward@$version is already published to the MCP Registry"
             exit 0
           fi
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.16/mcp-publisher_linux_amd64.tar.gz" \
-            | tar -xz mcp-publisher
+          # The release is mutable, so check the archive against the digest GitHub published for v1.8.16 before running it
+          curl -fsSL -o mcp-publisher.tar.gz "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.16/mcp-publisher_linux_amd64.tar.gz"
+          echo "6e2f799550cf843c6fd3350498d56cc49be3dc0af1e6237eb0e6435c7a9d5c05  mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
           # The registry validates against npm, which can take minutes to show the version npm publish just pushed:
           # wait for npm to serve it, then retry publishing while the registry's own npm lookup still lags behind.
           # One budget (attempts, 30s apart) for both waits
