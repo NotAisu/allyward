@@ -135,6 +135,17 @@ describe('manifest', () => {
         assert.deepStrictEqual(trust.restrictedConfigurations, restricted);
     });
 
+    it('sends code on save only when the user, not a workspace, turned it on (#198)', () => {
+        const settings = manifest.contributes.configuration?.properties ?? {};
+        assert.strictEqual(settings['allyward.aiReview.auto'].scope, 'application');
+        assert.strictEqual(settings['allyward.aiReview.auto'].default, false);
+    });
+
+    it('asks again before code goes to a local endpoint the user has not accepted (#198)', () => {
+        const source = sourceOf('ai-review-ui.ts');
+        assert.ok(source.includes('allyward.aiReview.noticeShown.local:${localSettings().endpoint}'), 'the local notice is remembered per endpoint');
+    });
+
     it('generates an npm CLI manifest with discovery keywords and homepage', () => {
         const npmManifest = buildNpmManifest(manifest);
         const requiredKeywords = [

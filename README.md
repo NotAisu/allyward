@@ -257,7 +257,7 @@ All commands are in the Command Palette under **Allyward**:
 | `allyward.hideBaselinedFindings` | `true` | Hide the Findings the repository's `.allyward-baseline.json` covers, in the editor and the Findings tree |
 | `allyward.check.fixOnSave` | `false` | Apply deterministic fixes that guess nothing when a file is saved |
 | `allyward.aiReview.provider` | `copilot` | Where AI Review sends code: GitHub Copilot or a local model |
-| `allyward.aiReview.auto` | `false` | Also start an AI Review when a file is saved |
+| `allyward.aiReview.auto` | `false` | Also start an AI Review when a file is saved; only your user settings can turn it on, never a workspace |
 | `allyward.aiReview.localEndpoint` | `http://localhost:1234/v1` | The local model server: LM Studio, or `http://localhost:11434/v1` for Ollama |
 | `allyward.aiReview.localModel` | `""` | The local model to use; empty uses the first one the server lists |
 
@@ -267,7 +267,7 @@ The command line reads the same `allyward.*` settings from `.vscode/settings.jso
 
 - **No telemetry, no account.** Allyward collects nothing and sends nothing about you or your usage.
 - The Check runs locally and offline. Your project's code and lint config are never executed.
-- AI Review sends code only when you start it (`allyward.aiReview.auto` also starts it on save and is off by default). Before the first review Allyward tells you which provider will see your code. With a local model your code stays on your machine.
+- AI Review sends code only when you start it (`allyward.aiReview.auto` also starts it on save; it is off by default and only your user settings can turn it on). Before the first review Allyward tells you which provider will see your code, and asks again for every new local endpoint. With a local model your code stays on your machine.
 - In an untrusted workspace AI Review uses only GitHub Copilot, so a repository cannot redirect your code to another endpoint through workspace settings.
 - **Allyward: Report Issue** opens a prefilled issue with your environment and no code.
 
