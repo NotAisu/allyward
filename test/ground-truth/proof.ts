@@ -3,6 +3,7 @@
  * evidence sets, per language, against the threshold of the proof policy (#78).
  */
 import type { Finding, NeedsReview, TextRange } from '../../src/core/analysis';
+import { positionsOf } from '../../src/core/offsets';
 import type { Expectation } from './ground-truth';
 import bestPracticeRules from '../../src/core/best-practice-rules.json';
 
@@ -41,10 +42,9 @@ function demoted(needsReview: NeedsReview[]): { ruleId: string; range: TextRange
     return [...byMatch.values()];
 }
 
+/** The 1-based line of `offset`, as the editor counts it. */
 export function lineAt(text: string, offset: number): number {
-    let line = 1;
-    for (let i = 0; i < offset; i++) if (text[i] === '\n') line++;
-    return line;
+    return positionsOf(text)(offset).line + 1;
 }
 
 export interface Judged {

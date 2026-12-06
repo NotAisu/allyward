@@ -23,6 +23,18 @@ describe('ignore comments', () => {
         assert.deepStrictEqual(findings.map(f => text.slice(f.range.start, f.range.end)), ['<img src="chart.png">']);
     });
 
+    it('ignore the line below as the editor counts it, never breaking at U+2028 (#202)', async () => {
+        const text = page([
+            '<!-- allyward-ignore image-alt -->',
+            '<span>a\u2028b</span><img src="decorative.png">',
+            '<img src="chart.png">'
+        ].join('\n'));
+
+        const { findings } = await analyse({ languageId: 'html', text });
+
+        assert.deepStrictEqual(findings.map(f => text.slice(f.range.start, f.range.end)), ['<img src="chart.png">']);
+    });
+
     it('count the Findings they ignore, for the report', async () => {
         const text = page([
             '<!-- allyward-ignore image-alt -->',
