@@ -432,8 +432,8 @@
     "typescript-eslint": "8.74.0"
   },
   "dependencies": {
-    "@angular-eslint/eslint-plugin-template": "22.6.0",
-    "@angular-eslint/template-parser": "22.6.0",
+    "@angular-eslint/eslint-plugin-template": "22.8.0",
+    "@angular-eslint/template-parser": "22.8.0",
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
     "@html-eslint/eslint-plugin": "0.69.0",
