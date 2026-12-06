@@ -421,7 +421,7 @@ AI Review sees only source code. It looks for semantic problems the Check cannot
 
 ## Status: maintained, feature-complete
 
-Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Maintenance is best effort, with no promised response time.
+Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports are answered within a week (see [SECURITY.md](SECURITY.md)); everything else is best effort, with no promised response time.
 
 ## Feedback
 
@@ -477,7 +477,7 @@ npm run eval:agent -- --help
 
 It costs tokens: every run is one agent session per task, Skill Variant and model. Results are printed and written per agent, model and Skill Variant to `out/agent-eval/<agent>--<model>--<variant>.json`, with the summary and winner in `out/agent-eval/report.json`. Claude Code is the first agent; another (Codex, a local model in an MCP-capable harness) is an `AgentPort` in `test/agent-eval/`.
 
-Press F5 to launch an Extension Development Host. See `test/ground-truth/` for the ground truth the Check is measured against.
+Press F5 to launch an Extension Development Host. [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose a change. See `test/ground-truth/` for the ground truth the Check is measured against.
 
 ## License
 

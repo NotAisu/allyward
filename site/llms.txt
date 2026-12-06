@@ -11,6 +11,10 @@ Allyward checks source code statically while you write, in CI, or inside coding 
 - **Zero workspace code execution:** Source files are parsed statically, never executed; repository lint configs are never loaded.
 - **Explicit optional AI Review:** In VS Code, AI Review runs only when explicitly invoked, using GitHub Copilot or a local OpenAI-compatible server (LM Studio / Ollama).
 
+## Status
+
+Maintained, feature-complete: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports go through private vulnerability reporting (https://github.com/NotAisu/allyward/security/advisories/new) and are answered within a week; everything else is best effort.
+
 ## Install & Configure
 
 ### VS Code Extension
@@ -67,7 +71,7 @@ Allyward checks source code statically while you write, in CI, or inside coding 
 
 ## Coverage Map (WCAG 2.2 A & AA)
 
-All 55 WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each assigned to one primary layer (16 Check, 9 AI Review, 12 Browser audit, 18 Person). Non-Check layers report `evidence pending`; Best-practice rules stay Needs Review and are never Proven.
+All 55 WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each assigned to one primary layer (16 Check, 9 AI Review, 12 Browser audit, 18 Person). Non-Check layers report `evidence pending` and list any Proven rule that covers part of the criterion; Best-practice rules stay Needs Review and are never Proven.
 
 - **1.1.1 Non-text Content** (Level A) — Primary layer: Check — Proven: Angular: `@angular-eslint/template/alt-text` (correct: 108, wrong: 0, lowerBound: 0.972); Astro: `astro/jsx-a11y/alt-text` (correct: 109, wrong: 0, lowerBound: 0.972); HTML: `image-alt` (correct: 205, wrong: 0, lowerBound: 0.985); JSX: `jsx-a11y-x/alt-text` (correct: 89, wrong: 0, lowerBound: 0.966); Svelte: `svelte/a11y_missing_attribute` (correct: 81, wrong: 0, lowerBound: 0.963); TSX: `jsx-a11y-x/alt-text` (correct: 103, wrong: 0, lowerBound: 0.971); Vue: `vuejs-accessibility/alt-text` (correct: 134, wrong: 0, lowerBound: 0.977) | Best-practice (Needs Review): Astro: `astro/jsx-a11y/img-redundant-alt`; JSX: `jsx-a11y-x/img-redundant-alt`; Svelte: `svelte/a11y_img_redundant_alt`; TSX: `jsx-a11y-x/img-redundant-alt`
 - **1.2.1 Audio-only and Video-only (Prerecorded)** (Level A) — Primary layer: Person — evidence pending
@@ -82,7 +86,7 @@ All 55 WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each
 - **1.3.5 Identify Input Purpose** (Level AA) — Primary layer: Check — Proven: Angular: `allyward/autocomplete-valid` (correct: 78, wrong: 0, lowerBound: 0.962); HTML: `autocomplete-valid` (correct: 85, wrong: 0, lowerBound: 0.965); JSX: `jsx-a11y-x/autocomplete-valid` (correct: 80, wrong: 0, lowerBound: 0.963); TSX: `jsx-a11y-x/autocomplete-valid` (correct: 65, wrong: 0, lowerBound: 0.954)
 - **1.4.1 Use of Color** (Level A) — Primary layer: AI Review — evidence pending
 - **1.4.2 Audio Control** (Level A) — Primary layer: Browser audit — evidence pending
-- **1.4.3 Contrast (Minimum)** (Level AA) — Primary layer: Browser audit — evidence pending
+- **1.4.3 Contrast (Minimum)** (Level AA) — Primary layer: Browser audit — evidence pending | Partly in the Check, where the source decides: Proven: HTML: `allyward/text-contrast` (correct: 64, wrong: 0, lowerBound: 0.954); JSX: `allyward/text-contrast` (correct: 116, wrong: 0, lowerBound: 0.974); TSX: `allyward/text-contrast` (correct: 89, wrong: 0, lowerBound: 0.966); Vue: `allyward/text-contrast` (correct: 84, wrong: 0, lowerBound: 0.964)
 - **1.4.4 Resize Text** (Level AA) — Primary layer: Check — Proven: HTML: `meta-viewport` (correct: 84, wrong: 0, lowerBound: 0.964)
 - **1.4.5 Images of Text** (Level AA) — Primary layer: Person — evidence pending
 - **1.4.10 Reflow** (Level AA) — Primary layer: Browser audit — evidence pending
@@ -128,6 +132,9 @@ All 55 WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each
 ## Links
 
 - Repository: https://github.com/NotAisu/allyward
-- Documentation site: ./index.html
+- Documentation site: https://notaisu.github.io/allyward/
+- npm: https://www.npmjs.com/package/allyward
+- Changelog: https://github.com/NotAisu/allyward/blob/main/CHANGELOG.md
+- Security policy: https://github.com/NotAisu/allyward/security/policy
 - JSON output schema: https://github.com/NotAisu/allyward/blob/main/schema/check-result.v1.json
 - Issues: https://github.com/NotAisu/allyward/issues

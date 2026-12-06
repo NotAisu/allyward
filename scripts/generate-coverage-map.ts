@@ -29,17 +29,24 @@ function layerClass(layer: CoverageLayer): string {
     }
 }
 
+function renderHtmlProvenList(row: CoverageRow): string {
+    const items = row.provenRules.map(rule =>
+        `<li><span class="cov-lang">${escapeHtml(rule.languageLabel)}</span> <code>${escapeHtml(rule.ruleId)}</code> <span class="cov-stats">(${rule.correct} correct, ${rule.wrong} wrong, &ge; ${formatPercent(rule.lowerBound)})</span></li>`
+    );
+    return `<ul class="cov-rule-list">\n                  ${items.join('\n                  ')}\n                </ul>`;
+}
+
 function renderHtmlEvidenceCell(row: CoverageRow): string {
     if (row.layer !== 'Check') {
-        return '<span class="cov-pending">evidence pending</span>';
+        const pending = '<span class="cov-pending">evidence pending</span>';
+        if (row.provenRules.length === 0) return pending;
+        // A Proven rule can cover part of a criterion another layer verifies, such as static contrast for 1.4.3.
+        return `${pending}\n                <p class="cov-note">Partly in the Check, where the source decides:</p>\n                ${renderHtmlProvenList(row)}`;
     }
 
     const parts: string[] = [];
     if (row.provenRules.length > 0) {
-        const items = row.provenRules.map(rule =>
-            `<li><span class="cov-lang">${escapeHtml(rule.languageLabel)}</span> <code>${escapeHtml(rule.ruleId)}</code> <span class="cov-stats">(${rule.correct} correct, ${rule.wrong} wrong, &ge; ${formatPercent(rule.lowerBound)})</span></li>`
-        );
-        parts.push(`<ul class="cov-rule-list">\n                  ${items.join('\n                  ')}\n                </ul>`);
+        parts.push(renderHtmlProvenList(row));
     } else {
         parts.push('<p class="cov-note">No Proven rules yet (matches stay Needs Review).</p>');
     }
@@ -86,14 +93,20 @@ export function renderCoverageHtml(rows: CoverageRow[]): string {
     ].join('\n');
 }
 
+function renderLlmsProven(row: CoverageRow): string {
+    return row.provenRules
+        .map(r => `${r.languageLabel}: \`${r.ruleId}\` (correct: ${r.correct}, wrong: ${r.wrong}, lowerBound: ${r.lowerBound})`)
+        .join('; ');
+}
+
 function renderLlmsEvidence(row: CoverageRow): string {
-    if (row.layer !== 'Check') return 'evidence pending';
+    if (row.layer !== 'Check') {
+        if (row.provenRules.length === 0) return 'evidence pending';
+        return `evidence pending | Partly in the Check, where the source decides: Proven: ${renderLlmsProven(row)}`;
+    }
     const parts: string[] = [];
     if (row.provenRules.length > 0) {
-        const proven = row.provenRules
-            .map(r => `${r.languageLabel}: \`${r.ruleId}\` (correct: ${r.correct}, wrong: ${r.wrong}, lowerBound: ${r.lowerBound})`)
-            .join('; ');
-        parts.push(`Proven: ${proven}`);
+        parts.push(`Proven: ${renderLlmsProven(row)}`);
     } else {
         parts.push('Proven: none');
     }
@@ -111,7 +124,7 @@ export function renderCoverageLlms(rows: CoverageRow[]): string {
     const lines = [
         LLMS_COVERAGE_HEADING,
         '',
-        `All ${rows.length} WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each assigned to one primary layer (${counts.Check} Check, ${counts['AI Review']} AI Review, ${counts['Browser audit']} Browser audit, ${counts.Person} Person). Non-Check layers report \`evidence pending\`; Best-practice rules stay Needs Review and are never Proven.`,
+        `All ${rows.length} WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each assigned to one primary layer (${counts.Check} Check, ${counts['AI Review']} AI Review, ${counts['Browser audit']} Browser audit, ${counts.Person} Person). Non-Check layers report \`evidence pending\` and list any Proven rule that covers part of the criterion; Best-practice rules stay Needs Review and are never Proven.`,
         ''
     ];
     for (const row of rows) {

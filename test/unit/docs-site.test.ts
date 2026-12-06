@@ -228,16 +228,17 @@ describe('WCAG 2.2 A/AA Coverage map (#139)', () => {
         assert.ok(totalProvenRendered >= provenRuleCount(), 'All Proven rules must be represented in Check criteria');
 
         for (const row of rows) {
-            if (row.layer === 'Check') {
-                for (const rule of row.provenRules) {
-                    assert.strictEqual(typeof rule.correct, 'number');
-                    assert.strictEqual(typeof rule.wrong, 'number');
-                    assert.strictEqual(typeof rule.lowerBound, 'number');
-                }
-            } else {
-                assert.deepStrictEqual(row.provenRules, [], `${row.criterion} (${row.layer}) must not list Check Proven rules`);
+            for (const rule of row.provenRules) {
+                assert.strictEqual(typeof rule.correct, 'number');
+                assert.strictEqual(typeof rule.wrong, 'number');
+                assert.strictEqual(typeof rule.lowerBound, 'number');
+            }
+            if (row.layer !== 'Check') {
+                assert.deepStrictEqual(row.bestPracticeRules, [], `${row.criterion} (${row.layer}) must not list Best-practice rules`);
             }
         }
+        const contrast = rows.find(row => row.criterion === '1.4.3');
+        assert.ok(contrast?.provenRules.some(rule => rule.ruleId === 'allyward/text-contrast'), 'a Proven rule shows under its criterion whatever the primary layer');
     });
 
     it('keeps site/index.html Coverage map in sync with generated output', () => {

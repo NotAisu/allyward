@@ -8,4 +8,4 @@ Security fixes go into the latest release.
 
 - The Check parses your files with bundled engines and configs. It never executes your project's code or loads its lint config.
 - Nothing is sent anywhere unless you start an AI Review. AI Review sends code only to the provider you chose.
-- The command line makes no network requests.
+- The command line and the MCP server make no network requests.
