@@ -458,6 +458,7 @@
     "zod": "4.6.7"
   },
   "overrides": {
-    "minimatch": "11.0.8"
+    "glob": "14.0.7",
+    "minimatch": "11.0.10"
   }
 }
