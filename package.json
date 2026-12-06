@@ -235,7 +235,7 @@
           "properties": {
             "filePath": {
               "type": "string",
-              "description": "Workspace-relative or absolute path of the file to check."
+              "description": "Absolute path, workspace-relative path, or folder-prefixed path (for example web/src/App.vue) of the file to check. In a multi-root workspace, a relative path that matches more than one folder fails with the candidate paths."
             },
             "code": {
               "type": "string",
