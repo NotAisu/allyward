@@ -25,8 +25,9 @@ export class WorkspaceThemes implements vscode.Disposable {
 
     constructor(private readonly log: vscode.LogOutputChannel) {
         const rebuild = (uri?: vscode.Uri) => {
-            // An install in node_modules changes no stylesheet of the project
-            if (uri && EXCLUDED.test(uri.path)) return;
+            // An install in node_modules changes no stylesheet of the project. Only the path inside the workspace
+            // folder counts: a project may itself sit under a dot folder such as ~/.worktrees
+            if (uri && EXCLUDED.test(`/${vscode.workspace.asRelativePath(uri, false)}`)) return;
             clearTimeout(this.timer);
             this.timer = setTimeout(() => void this.build().then(() => this.changed.fire()), REBUILD_DELAY_MS);
         };

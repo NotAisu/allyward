@@ -415,7 +415,7 @@ AI Review sees only source code. It looks for semantic problems the Check cannot
 
 **Why does a rule list Needs Review instead of an error?** It has not yet reached 95 % precision on labelled real code in that language, so its matches are likely failures for you to verify rather than Findings that block a commit.
 
-**Does my code leave my machine?** Not for the Check, the command line, the GitHub Action or the MCP server. Only AI Review sends code, only when you start it, and only to the provider you chose.
+**Does my code leave my machine?** Not for the Check, the command line, the GitHub Action or the MCP server. Only AI Review sends code, only when you start it or have turned on `allyward.aiReview.auto` in your user settings to start it on save, and only to the provider you chose.
 
 **Which frameworks are supported?** HTML, React (JSX/TSX), Vue, Svelte, Angular templates and Astro. See [Supported languages and editors](#supported-languages-and-editors).
 

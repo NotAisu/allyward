@@ -137,7 +137,8 @@ export async function checkAll(sources: Source[], options: AnalysisOptions, base
             blocking: findings.filter(f => !f.baselined && SEVERITY_RANK[f.severity] >= failOn).length,
             baselined: findings.filter(f => f.baselined).length,
             ignored: files.reduce((sum, file) => sum + file.ignored, 0),
-            fixedSinceBaseline: baseline ? matchBaseline(baseline, elements, new Set(files.map(file => file.file))).fixed : 0,
+            // A file that could not be checked fixed nothing
+            fixedSinceBaseline: baseline ? matchBaseline(baseline, elements, new Set(files.filter(file => file.status !== 'failed').map(file => file.file))).fixed : 0,
             needsReview: files.reduce((sum, file) => sum + file.needsReview.length, 0)
         }
     };

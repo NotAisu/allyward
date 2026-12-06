@@ -176,6 +176,17 @@ describe('allyward check', function () {
         assert.deepStrictEqual(blockingRules(json(run(dir, ['check', '--format', 'json']).stdout)), ['src/Chart.vue:3 vuejs-accessibility/alt-text']);
     });
 
+    it('counts no baselined Finding as fixed in a file that could not be checked', () => {
+        const dir = repository({ 'src/Logo.jsx': 'export const Logo = () => <img src="logo.png" />;\n' });
+        assert.strictEqual(run(dir, ['baseline']).code, 0);
+        write(dir, { 'src/Logo.jsx': 'export const Logo = () => <img src="logo.png" ;\n' });
+
+        const broken = run(dir, ['check', '--format', 'json']);
+        assert.strictEqual(broken.code, 3, broken.stdout + broken.stderr);
+        const summary = json(broken.stdout).summary;
+        assert.deepStrictEqual({ failedFiles: summary.failedFiles, fixedSinceBaseline: summary.fixedSinceBaseline }, { failedFiles: 1, fixedSinceBaseline: 0 });
+    });
+
     it('still matches the allyproof/ rule ids of a baseline written before the rename to Allyward', () => {
         const dir = repository({ 'Save.jsx': 'export const Main = () => <button id="save" />;' });
         assert.strictEqual(run(dir, ['baseline', '--baseline', 'old-baseline.json']).code, 0);
