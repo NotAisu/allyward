@@ -12,7 +12,6 @@ import { ConfigError, optionsFromSettings } from './settings';
 
 // The Check of the command line's front ends (`check` and `mcp`): the same sources, settings and JSON result
 
-
 export const SEVERITY_RANK: Record<Severity, number> = { information: 1, warning: 2, error: 3 };
 
 export interface Source {
