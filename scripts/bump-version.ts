@@ -25,7 +25,9 @@ for (const file of pinned) {
     const full = path.join(root, file);
     const before = fs.readFileSync(full, 'utf-8');
     // The Cursor install badge carries the MCP config as base64, which a plain version replace cannot see
-    const after = before.split(cursorConfig(current)).join(cursorConfig(next)).split(current).join(next);
+    // Only a version pin: 1.4.1 is also WCAG 1.4.1 Use of Color, and a prefix of 1.4.10
+    const pin = new RegExp(`(?<=@|%40|\\bv|"|Version )${current.replace(/\./g, '\\.')}(?![\\w.-])`, 'g');
+    const after = before.split(cursorConfig(current)).join(cursorConfig(next)).replace(pin, next);
     fs.writeFileSync(full, after);
     console.log(`${before === after ? 'unchanged' : 'updated  '} ${file}`);
 }

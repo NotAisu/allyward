@@ -1,7 +1,7 @@
 {
   "name": "allyward",
   "displayName": "Allyward – WCAG 2.2 Accessibility Checker",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Check HTML, React, Vue, Svelte, Angular and Astro code against WCAG 2.2 AA with the deterministic Check and a verified fix loop.",
   "author": {
     "name": "NotAisu"
@@ -21,7 +21,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "allyward@1.4.1",
+        "allyward@1.4.2",
         "mcp"
       ]
     }
