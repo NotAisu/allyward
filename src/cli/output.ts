@@ -1,56 +1,7 @@
-import type { CheckOutcome } from '../analysis-worker';
-import { isChecked, type AnalysisDocument, type AnalysisResult, type FixEdit, type Severity, type TextRange } from '../core/analysis';
-import { lineOffsets } from '../core/offsets';
+import type { Severity } from '../core/analysis';
+import type { FileOutput, Location } from '../core/checked-file';
 
 export const SCHEMA_VERSION = 1;
-
-export interface Position {
-    /** 1-based, counting the line breaks the editor counts. */
-    line: number;
-    /** 1-based, in UTF-16 code units like the editor. */
-    column: number;
-    offset: number;
-}
-
-export interface Location {
-    start: Position;
-    end: Position;
-}
-
-export interface FindingOutput {
-    ruleId: string;
-    criteria: string[];
-    severity: Severity;
-    layer: 'check';
-    message: string;
-    helpUrl: string;
-    /** Only Proven rules report Findings (#78). */
-    proof: 'proven';
-    range: Location;
-    fix?: { range: Location; newText: string }[];
-    baselined: boolean;
-}
-
-export interface NeedsReviewOutput {
-    criterion: string;
-    reason: string;
-    /** The Unproven rule that matched; such an entry is a likely failure at `range`. */
-    ruleId?: string;
-    proof?: 'unproven';
-    range?: Location;
-}
-
-export interface FileOutput {
-    file: string;
-    languageId: string;
-    /** `failed`: the file could not be checked (parse error, engine crash or deadline overrun). */
-    status: 'checked' | 'failed';
-    error?: string;
-    findings: FindingOutput[];
-    needsReview: NeedsReviewOutput[];
-    /** Findings an ignore comment drops. */
-    ignored: number;
-}
 
 export interface CheckOutput {
     schemaVersion: typeof SCHEMA_VERSION;
@@ -75,57 +26,6 @@ export interface CheckOutput {
     truncated?: boolean;
     /** How to narrow a truncated result down. */
     hint?: string;
-}
-
-/**
- * One file through the Check, as the command line and the editor's Check report both run it: undefined for a file
- * the Check does not analyse, a failed file when `check` gives no result. `baselined` says which Findings the
- * baseline covers, none without it.
- */
-export async function checkedFile(file: string, languageId: string, text: string, check: (document: AnalysisDocument) => Promise<CheckOutcome>, baselined?: (result: AnalysisResult) => boolean[] | Promise<boolean[]>): Promise<FileOutput | undefined> {
-    const document = { languageId, text };
-    if (!isChecked(document)) return undefined;
-    const outcome = await check(document);
-    if (outcome.status !== 'done') {
-        const error = outcome.status === 'paused' ? outcome.reason : 'The Check was interrupted';
-        return { file, languageId, status: 'failed', error, findings: [], needsReview: [], ignored: 0 };
-    }
-    return fileOutput(file, languageId, text, outcome.result, await baselined?.(outcome.result) ?? outcome.result.findings.map(() => false));
-}
-
-/** A checked file's results with editor positions; `baselined` says which Findings the baseline covers. */
-export function fileOutput(file: string, languageId: string, text: string, result: AnalysisResult, baselined: boolean[]): FileOutput {
-    const starts = lineOffsets(text);
-    const position = (offset: number): Position => {
-        let line = starts.length;
-        while (starts[line - 1] > offset) line--;
-        return { line, column: offset - starts[line - 1] + 1, offset };
-    };
-    const location = (range: TextRange): Location => ({ start: position(range.start), end: position(range.end) });
-    return {
-        file,
-        languageId,
-        status: 'checked',
-        findings: result.findings.map((finding, i) => ({
-            ruleId: finding.ruleId,
-            criteria: finding.criteria,
-            severity: finding.severity,
-            layer: 'check',
-            message: finding.message,
-            helpUrl: finding.helpUrl,
-            proof: 'proven',
-            range: location(finding.range),
-            ...finding.fix ? { fix: finding.fix.map((edit: FixEdit) => ({ range: location(edit.range), newText: edit.newText })) } : {},
-            baselined: baselined[i]
-        })),
-        needsReview: result.needsReview.map(entry => ({
-            criterion: entry.criterion,
-            reason: entry.reason,
-            ...entry.ruleId ? { ruleId: entry.ruleId, proof: 'unproven' as const } : {},
-            ...entry.range ? { range: location(entry.range) } : {}
-        })),
-        ignored: result.ignored ?? 0
-    };
 }
 
 export interface FormatOptions {

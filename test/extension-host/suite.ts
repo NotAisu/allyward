@@ -3,6 +3,7 @@ import * as http from 'http';
 import type { AddressInfo } from 'net';
 import * as vscode from 'vscode';
 import type { TestingApi } from '../../src/extension';
+import { positionsOf } from '../../src/core/offsets';
 
 // Runs inside the extension host against the packaged extension; ALLYWARD_TRUST says how the runner opened the
 // workspace, so the same suite covers trusted and Restricted Mode
@@ -224,6 +225,24 @@ suite(`Extension host (${trusted ? 'trusted' : 'untrusted'} workspace)`, () => {
             await settings.update('aiReview.provider', undefined, vscode.ConfigurationTarget.Global);
             await settings.update('aiReview.localEndpoint', undefined, vscode.ConfigurationTarget.Global);
             server.close();
+        }
+    });
+
+    test('Check results count lines as VS Code does (#202)', async () => {
+        for (const eol of ['\n', '\r\n', '\r']) {
+            const content = ['a', 'b\u2028c', 'd\u2029e', ''].join(eol);
+            const document = await vscode.workspace.openTextDocument({ language: 'html', content });
+            // The editor keeps U+2028 and U+2029 inside a line and turns a lone \r into \r\n
+            const text = document.getText();
+            assert.strictEqual(document.lineCount, 4, JSON.stringify(eol));
+            assert.strictEqual(positionsOf(content)(content.length).line, 3, JSON.stringify(eol));
+            const at = positionsOf(text);
+            for (let offset = 0; offset <= text.length; offset++) {
+                // An offset inside \r\n is no position the editor has; no Finding starts there
+                if (text[offset - 1] === '\r' && text[offset] === '\n') continue;
+                const position = document.positionAt(offset);
+                assert.deepStrictEqual(at(offset), { line: position.line, character: position.character }, `${JSON.stringify(eol)} offset ${offset}`);
+            }
         }
     });
 });

@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import type { CheckOutcome } from '../../src/analysis-worker';
 import type { AnalysisDocument, AnalysisOptions } from '../../src/core/analysis';
 import { workspaceLanguageId } from '../../src/core/languages';
-import { checkForReport, ignoredFiles, positionsOf, WorkspaceCheck, WorkspaceCheckRun, WorkspaceFile } from '../../src/workspace-check';
+import { checkForReport, ignoredFiles, WorkspaceCheck, WorkspaceCheckRun, WorkspaceFile } from '../../src/workspace-check';
 
 const done = (text: string): CheckOutcome => ({ status: 'done', result: { findings: [], needsReview: [{ criterion: text, reason: '' }] }, durationMs: 1, firstLoad: false });
 
@@ -174,19 +174,6 @@ describe('workspace Check', () => {
         assert.deepStrictEqual(host.checked.map(d => d.text), ['a', 'b', 'a']);
         assert.deepStrictEqual(host.removed, []);
         assert.ok(host.check.covers('file:///p/b.html'));
-    });
-
-    it('maps offsets to the lines VS Code counts', () => {
-        const at = positionsOf('a\r\nbc\nd\re f');
-
-        assert.deepStrictEqual([0, 3, 4, 6, 8, 10].map(at), [
-            { line: 0, character: 0 },
-            { line: 1, character: 0 },
-            { line: 1, character: 1 },
-            { line: 2, character: 0 },
-            { line: 3, character: 0 },
-            { line: 3, character: 2 }
-        ]);
     });
 });
 

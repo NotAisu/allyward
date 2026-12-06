@@ -1,5 +1,5 @@
 import type { AnalysisDocument, Finding } from './analysis';
-import { lineOffsets } from './offsets';
+import { positionsOf } from './offsets';
 
 // Markup comments in HTML, Vue and Svelte; block comments in JSX, usually as an expression `{/* … */}`. `allyproof-ignore`,
 // from before the rename, is still read
@@ -12,8 +12,8 @@ export const currentRuleId = (ruleId: string) => ruleId.replace(/^allyproof\//, 
 
 /** Drops the Findings an ignore comment on the line above names; stacked ignore comments all apply to the line below them. */
 export function withoutIgnored(document: AnalysisDocument, findings: Finding[]): Finding[] {
-    const lineStarts = lineOffsets(document.text);
-    const lineOf = (offset: number) => lineStarts.filter(start => start <= offset).length;
+    const at = positionsOf(document.text);
+    const lineOf = (offset: number) => at(offset).line;
     const comments = [...document.text.matchAll(JSX_LANGUAGES.includes(document.languageId) ? JSX_COMMENT : MARKUP_COMMENT)].map(match => ({
         startLine: lineOf(match.index),
         target: lineOf(match.index + match[0].length) + 1,
