@@ -77,7 +77,7 @@ export class CheckDiagnostics implements vscode.HoverProvider, vscode.Disposable
         if (outcome.status === 'paused') {
             // A paused Check keeps its state; a baseline change has nothing to filter again
             this.checkResults.delete(uri);
-            if (!outcome.deadlineExceeded) this.tree.setPaused(document.uri, outcome.reason);
+            this.tree.setPaused(document.uri, outcome.deadlineExceeded ? undefined : outcome.reason);
             return;
         }
         this.checkResults.set(uri, { document, version, text, result: outcome.result });

@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import type { Finding, Layer } from '../../src/core/analysis';
-import { FileFindings, findingsBadge, findingsTree, statusSummary, TreeNode } from '../../src/findings-view';
+import { FileFindings, findingsBadge, FindingsStore, findingsTree, statusSummary, TreeNode } from '../../src/findings-view';
 
 function finding(criterion: string, message: string, layer: Layer = 'check'): Finding {
     return {
@@ -238,5 +238,43 @@ describe('Findings badge', () => {
 
     it('shows no badge without Findings', () => {
         assert.strictEqual(findingsBadge([file({ needsReview: [{ criterion: '1.4.3', reason: 'Contrast.' }] })]), undefined);
+    });
+});
+
+describe('FindingsStore', () => {
+    const uri = 'file:///app/page.html';
+
+    it('keeps pausedReason when setCheckedOnSave updates or clears the save-only schedule', () => {
+        const store = new FindingsStore();
+        store.setPaused(uri, 'page.html', 'Parse error at 2:5');
+
+        assert.strictEqual(store.setCheckedOnSave(uri, 'page.html', 'The Check took longer than 1000 ms'), true);
+        assert.strictEqual(store.get(uri)?.pausedReason, 'Parse error at 2:5');
+        assert.strictEqual(store.get(uri)?.checkedOnSaveReason, 'The Check took longer than 1000 ms');
+
+        assert.strictEqual(store.setCheckedOnSave(uri, 'page.html', undefined), true);
+        assert.strictEqual(store.get(uri)?.pausedReason, 'Parse error at 2:5');
+        assert.strictEqual(store.get(uri)?.checkedOnSaveReason, undefined);
+    });
+
+    it('preserves checkedOnSaveReason and last Findings when clearing pausedReason', () => {
+        const store = new FindingsStore();
+        const located = [{ finding: finding('1.1.1', 'Image has no alt'), line: 3 }];
+        store.setCheck(uri, 'page.html', located, []);
+        store.setCheckedOnSave(uri, 'page.html', 'The Check took longer than 10000 ms');
+        store.setPaused(uri, 'page.html', 'Parse error at 2:5');
+
+        assert.strictEqual(store.setPaused(uri, 'page.html', undefined), true);
+        assert.strictEqual(store.get(uri)?.pausedReason, undefined);
+        assert.strictEqual(store.get(uri)?.checkedOnSaveReason, 'The Check took longer than 10000 ms');
+        assert.deepStrictEqual(store.get(uri)?.findings, located);
+    });
+
+    it('does not create a file entry when clearing an already unset state', () => {
+        const store = new FindingsStore();
+
+        assert.strictEqual(store.setPaused(uri, 'page.html', undefined), false);
+        assert.strictEqual(store.setCheckedOnSave(uri, 'page.html', undefined), false);
+        assert.strictEqual(store.get(uri), undefined);
     });
 });

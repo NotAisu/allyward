@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import type { AnalysisResult, Finding, Severity } from './core/analysis';
-import { FileFindings, Filter, findingsBadge, findingsTree, LocatedFinding, statusSummary, TreeNode } from './findings-view';
+import { Filter, findingsBadge, FindingsStore, findingsTree, LocatedFinding, statusSummary, TreeNode } from './findings-view';
 
 const VIEW_ID = 'allyward.findings';
 
@@ -19,18 +19,9 @@ const SEVERITY_ICONS: Record<Severity, [icon: string, color: string]> = {
 
 type Located = Pick<vscode.TextDocument, 'uri' | 'positionAt'>;
 
-interface FileState {
-    name: string;
-    check: LocatedFinding[];
-    ai: LocatedFinding[];
-    needsReview: FileFindings['needsReview'];
-    pausedReason?: string;
-    checkedOnSaveReason?: string;
-}
-
 /** The Findings tree and the current file's status bar summary; Needs Review is shown only here. */
 export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.Disposable {
-    private readonly files = new Map<string, FileState>();
+    private readonly store = new FindingsStore();
     private readonly offered: typeof ALL_FILTERS;
     private filters: Set<Filter>;
     private readonly changed = new vscode.EventEmitter<undefined>();
@@ -48,48 +39,40 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
 
     /** `document`: an open document, or the text of a file that is not open, by its positions. */
     setCheck(document: Located, result: AnalysisResult): void {
-        const state = this.state(document.uri);
-        state.check = locate(document, result.findings);
-        state.needsReview = result.needsReview.map(entry => entry.range
-            ? { ...entry, line: document.positionAt(entry.range.start).line + 1 }
-            : entry);
-        state.pausedReason = undefined;
+        this.store.setCheck(
+            document.uri.toString(),
+            vscode.workspace.asRelativePath(document.uri),
+            locate(document, result.findings),
+            result.needsReview.map(entry => entry.range
+                ? { ...entry, line: document.positionAt(entry.range.start).line + 1 }
+                : entry)
+        );
         this.refresh();
     }
 
     /** The last Findings stay while the Check is paused. */
-    setPaused(uri: vscode.Uri, reason: string): void {
-        this.state(uri).pausedReason = reason;
-        this.refresh();
+    setPaused(uri: vscode.Uri, reason: string | undefined): void {
+        if (this.store.setPaused(uri.toString(), vscode.workspace.asRelativePath(uri), reason)) this.refresh();
     }
 
     /** Updates the schedule shown beside the file's last Check. */
     setCheckedOnSave(uri: vscode.Uri, reason: string | undefined): void {
-        const state = this.state(uri);
-        state.checkedOnSaveReason = reason;
-        state.pausedReason = undefined;
-        this.refresh();
+        if (this.store.setCheckedOnSave(uri.toString(), vscode.workspace.asRelativePath(uri), reason)) this.refresh();
     }
 
     setAI(document: vscode.TextDocument, findings: Finding[]): void {
-        this.state(document.uri).ai = locate(document, findings);
+        this.store.setAI(document.uri.toString(), vscode.workspace.asRelativePath(document.uri), locate(document, findings));
         this.refresh();
     }
 
     /** Clears the Check's Findings and Needs Review; the AI Findings follow the AI diagnostics instead. */
     deleteCheck(uri: vscode.Uri): void {
-        const state = this.files.get(uri.toString());
-        if (!state) return;
-        Object.assign(state, { check: [], needsReview: [], pausedReason: undefined, checkedOnSaveReason: undefined });
-        this.removeIfEmpty(uri, state);
+        if (this.store.deleteCheck(uri.toString())) this.refresh();
     }
 
     /** Clears the AI Findings, whenever the AI diagnostics of the document are cleared. */
     deleteAI(uri: vscode.Uri): void {
-        const state = this.files.get(uri.toString());
-        if (!state) return;
-        state.ai = [];
-        this.removeIfEmpty(uri, state);
+        if (this.store.deleteAI(uri.toString())) this.refresh();
     }
 
     async filter(): Promise<void> {
@@ -105,7 +88,7 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
     }
 
     getChildren(node?: TreeNode): TreeNode[] {
-        return node ? node.children ?? [] : findingsTree(this.allFiles(), this.filters);
+        return node ? node.children ?? [] : findingsTree(this.store.all(), this.filters);
     }
 
     getTreeItem(node: TreeNode): vscode.TreeItem {
@@ -170,49 +153,23 @@ export class FindingsTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
         this.changed.dispose();
     }
 
-    private state(uri: vscode.Uri): FileState {
-        const key = uri.toString();
-        let state = this.files.get(key);
-        if (!state) {
-            state = { name: vscode.workspace.asRelativePath(uri), check: [], ai: [], needsReview: [] };
-            this.files.set(key, state);
-        }
-        return state;
-    }
-
-    private allFiles(): FileFindings[] {
-        return [...this.files].map(([uri, state]) => toFile(uri, state));
-    }
-
-    private removeIfEmpty(uri: vscode.Uri, state: FileState): void {
-        if (!state.check.length && !state.ai.length && !state.needsReview.length && state.pausedReason === undefined && state.checkedOnSaveReason === undefined) {
-            this.files.delete(uri.toString());
-        }
-        this.refresh();
-    }
-
     private refresh(): void {
         this.changed.fire(undefined);
-        this.view.badge = findingsBadge(this.allFiles());
+        this.view.badge = findingsBadge(this.store.all());
         this.showStatus();
     }
 
     private showStatus(): void {
         const uri = vscode.window.activeTextEditor?.document.uri.toString();
-        const state = uri === undefined ? undefined : this.files.get(uri);
-        if (!uri || !state) return this.status.hide();
-        const summary = statusSummary(toFile(uri, state));
+        const file = uri === undefined ? undefined : this.store.get(uri);
+        if (!file) return this.status.hide();
+        const summary = statusSummary(file);
         this.status.text = summary.text;
         this.status.tooltip = summary.tooltip;
         this.status.accessibilityInformation = { label: summary.accessibilityLabel };
         this.status.command = summary.showsLog ? 'allyward.showLog' : `${VIEW_ID}.focus`;
         this.status.show();
     }
-}
-
-function toFile(uri: string, state: FileState): FileFindings {
-    const { name, check, ai, needsReview, pausedReason, checkedOnSaveReason } = state;
-    return { uri, name, findings: [...check, ...ai], needsReview, pausedReason, checkedOnSaveReason };
 }
 
 function locate(document: Located, findings: Finding[]): LocatedFinding[] {

@@ -24,6 +24,92 @@ export interface FileFindings {
     checkedOnSaveReason?: string;
 }
 
+interface FileState {
+    name: string;
+    check: LocatedFinding[];
+    ai: LocatedFinding[];
+    needsReview: FileFindings['needsReview'];
+    pausedReason?: string;
+    checkedOnSaveReason?: string;
+}
+
+/** Per-file Findings, pause state, and save-only schedule; `FindingsTree` renders it in VS Code. */
+export class FindingsStore {
+    private readonly files = new Map<string, FileState>();
+
+    setCheck(uri: string, name: string, check: LocatedFinding[], needsReview: FileFindings['needsReview']): void {
+        const state = this.state(uri, name);
+        state.check = check;
+        state.needsReview = needsReview;
+        state.pausedReason = undefined;
+    }
+
+    /** The last Findings stay while the Check is paused. */
+    setPaused(uri: string, name: string, reason: string | undefined): boolean {
+        const state = reason === undefined ? this.files.get(uri) : this.state(uri, name);
+        if (!state || state.pausedReason === reason) return false;
+        state.pausedReason = reason;
+        return true;
+    }
+
+    /** Updates the schedule shown beside the file's last Check without altering pause state. */
+    setCheckedOnSave(uri: string, name: string, reason: string | undefined): boolean {
+        const state = reason === undefined ? this.files.get(uri) : this.state(uri, name);
+        if (!state || state.checkedOnSaveReason === reason) return false;
+        state.checkedOnSaveReason = reason;
+        return true;
+    }
+
+    setAI(uri: string, name: string, ai: LocatedFinding[]): void {
+        this.state(uri, name).ai = ai;
+    }
+
+    deleteCheck(uri: string): boolean {
+        const state = this.files.get(uri);
+        if (!state) return false;
+        Object.assign(state, { check: [], needsReview: [], pausedReason: undefined, checkedOnSaveReason: undefined });
+        this.removeIfEmpty(uri, state);
+        return true;
+    }
+
+    deleteAI(uri: string): boolean {
+        const state = this.files.get(uri);
+        if (!state) return false;
+        state.ai = [];
+        this.removeIfEmpty(uri, state);
+        return true;
+    }
+
+    get(uri: string): FileFindings | undefined {
+        const state = this.files.get(uri);
+        return state && toFile(uri, state);
+    }
+
+    all(): FileFindings[] {
+        return [...this.files].map(([uri, state]) => toFile(uri, state));
+    }
+
+    private state(uri: string, name: string): FileState {
+        let state = this.files.get(uri);
+        if (!state) {
+            state = { name, check: [], ai: [], needsReview: [] };
+            this.files.set(uri, state);
+        }
+        return state;
+    }
+
+    private removeIfEmpty(uri: string, state: FileState): void {
+        if (!state.check.length && !state.ai.length && !state.needsReview.length && state.pausedReason === undefined && state.checkedOnSaveReason === undefined) {
+            this.files.delete(uri);
+        }
+    }
+}
+
+function toFile(uri: string, state: FileState): FileFindings {
+    const { name, check, ai, needsReview, pausedReason, checkedOnSaveReason } = state;
+    return { uri, name, findings: [...check, ...ai], needsReview, pausedReason, checkedOnSaveReason };
+}
+
 interface NodeText {
     label: string;
     description?: string;
