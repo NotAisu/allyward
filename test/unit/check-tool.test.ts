@@ -168,6 +168,21 @@ describe('a11y_check file path resolution', () => {
         );
     });
 
+    it('fails with candidate absolute paths when a folder-prefixed path also matches a subfolder in another root', async () => {
+        const webSubfolder = path.join(web.path, 'admin/src/App.vue');
+        const adminApp = path.join(admin.path, 'src/App.vue');
+
+        await assert.rejects(
+            resolveCheckFilePath('admin/src/App.vue', [web, admin], of(webSubfolder, adminApp)),
+            (error: unknown) => {
+                assert.ok(error instanceof Error);
+                assert.ok(error.message.includes(webSubfolder), error.message);
+                assert.ok(error.message.includes(adminApp), error.message);
+                return true;
+            }
+        );
+    });
+
     it('falls back to the first folder when no folder has the file, keeping the not-found behaviour', async () => {
         assert.strictEqual(
             await resolveCheckFilePath('src/Missing.vue', [web], of()),

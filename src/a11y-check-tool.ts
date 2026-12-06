@@ -47,8 +47,9 @@ function toUri(filePath: string, folders: readonly vscode.WorkspaceFolder[]): vs
     for (const folder of folders) {
         if (folder.uri.scheme === 'file') continue;
         const relative = path.relative(folder.uri.fsPath, filePath);
-        if (!relative.startsWith('..') && !path.isAbsolute(relative)) {
-            return vscode.Uri.joinPath(folder.uri, relative);
+        if (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)) {
+            const segments = relative.split(/[\\/]/).filter(Boolean);
+            return segments.length === 0 ? folder.uri : vscode.Uri.joinPath(folder.uri, ...segments);
         }
     }
     return vscode.Uri.file(filePath);
