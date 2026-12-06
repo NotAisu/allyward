@@ -1,6 +1,7 @@
 import * as assert from 'assert';
+import * as path from 'path';
 import { analyse } from '../../src/core/analysis';
-import { CheckToolInput, CheckToolOutput, CheckToolPorts, runCheckTool } from '../../src/review/check-tool';
+import { CheckToolInput, CheckToolOutput, CheckToolPorts, resolveCheckFilePath, runCheckTool, WorkspaceFolderRoot } from '../../src/review/check-tool';
 
 const ports: CheckToolPorts = {
     languages: ['html', 'javascriptreact', 'typescriptreact'],
@@ -82,5 +83,114 @@ describe('a11y_check tool errors', () => {
         };
 
         await assert.rejects(runCheckTool({ code: proposed, languageId: 'html' }, paused), /paused: The Check took longer than 1000 ms/);
+    });
+});
+
+describe('a11y_check file path resolution', () => {
+    const web: WorkspaceFolderRoot = { name: 'web', path: path.resolve('/ws/web') };
+    const admin: WorkspaceFolderRoot = { name: 'admin', path: path.resolve('/ws/admin') };
+    const of = (...existing: string[]) => {
+        const files = new Set(existing);
+        return (candidate: string) => files.has(candidate);
+    };
+
+    it('returns an absolute path without checking workspace folders', async () => {
+        const absolute = path.resolve('/other/App.vue');
+        let checked = false;
+        const resolved = await resolveCheckFilePath(absolute, [web, admin], () => {
+            checked = true;
+            return false;
+        });
+
+        assert.strictEqual(resolved, absolute);
+        assert.strictEqual(checked, false);
+    });
+
+    it('returns a relative path unchanged when there are no workspace folders', async () => {
+        const resolved = await resolveCheckFilePath('src/App.vue', [], () => false);
+        assert.strictEqual(resolved, 'src/App.vue');
+    });
+
+    it('resolves a relative path in a single-root workspace', async () => {
+        const target = path.join(web.path, 'src/App.vue');
+        const resolved = await resolveCheckFilePath('src/App.vue', [web], of(target));
+        assert.strictEqual(resolved, target);
+    });
+
+    it('resolves a unique relative path in a multi-root workspace, even outside the first folder', async () => {
+        const target = path.join(admin.path, 'src/AdminOnly.vue');
+        const resolved = await resolveCheckFilePath('src/AdminOnly.vue', [web, admin], of(target));
+        assert.strictEqual(resolved, target);
+    });
+
+    it('accepts a workspace-folder-prefixed path in a multi-root workspace', async () => {
+        const webApp = path.join(web.path, 'src/App.vue');
+        const adminApp = path.join(admin.path, 'src/App.vue');
+        const exists = of(webApp, adminApp);
+
+        assert.strictEqual(await resolveCheckFilePath('web/src/App.vue', [web, admin], exists), webApp);
+        assert.strictEqual(await resolveCheckFilePath('admin/src/App.vue', [web, admin], exists), adminApp);
+        assert.strictEqual(await resolveCheckFilePath('./admin/src/App.vue', [web, admin], exists), adminApp);
+        assert.strictEqual(await resolveCheckFilePath('web\\src\\App.vue', [web, admin], exists), webApp);
+    });
+
+    it('fails with candidate absolute paths when a relative path matches multiple folders', async () => {
+        const webApp = path.join(web.path, 'src/App.vue');
+        const adminApp = path.join(admin.path, 'src/App.vue');
+
+        await assert.rejects(
+            resolveCheckFilePath('src/App.vue', [web, admin], of(webApp, adminApp)),
+            (error: unknown) => {
+                assert.ok(error instanceof Error);
+                assert.ok(error.message.includes(webApp), error.message);
+                assert.ok(error.message.includes(adminApp), error.message);
+                assert.match(error.message, /absolute path/i);
+                assert.match(error.message, /folder name/i);
+                return true;
+            }
+        );
+    });
+
+    it('fails with candidate absolute paths when two folders share the same name', async () => {
+        const first: WorkspaceFolderRoot = { name: 'app', path: path.resolve('/a/app') };
+        const second: WorkspaceFolderRoot = { name: 'app', path: path.resolve('/b/app') };
+        const firstFile = path.join(first.path, 'src/App.vue');
+        const secondFile = path.join(second.path, 'src/App.vue');
+
+        await assert.rejects(
+            resolveCheckFilePath('app/src/App.vue', [first, second], of(firstFile, secondFile)),
+            (error: unknown) => {
+                assert.ok(error instanceof Error);
+                assert.ok(error.message.includes(firstFile), error.message);
+                assert.ok(error.message.includes(secondFile), error.message);
+                return true;
+            }
+        );
+    });
+
+    it('fails with candidate absolute paths when a folder-prefixed path also matches a subfolder in another root', async () => {
+        const webSubfolder = path.join(web.path, 'admin/src/App.vue');
+        const adminApp = path.join(admin.path, 'src/App.vue');
+
+        await assert.rejects(
+            resolveCheckFilePath('admin/src/App.vue', [web, admin], of(webSubfolder, adminApp)),
+            (error: unknown) => {
+                assert.ok(error instanceof Error);
+                assert.ok(error.message.includes(webSubfolder), error.message);
+                assert.ok(error.message.includes(adminApp), error.message);
+                return true;
+            }
+        );
+    });
+
+    it('falls back to the first folder when no folder has the file, keeping the not-found behaviour', async () => {
+        assert.strictEqual(
+            await resolveCheckFilePath('src/Missing.vue', [web], of()),
+            path.join(web.path, 'src/Missing.vue')
+        );
+        assert.strictEqual(
+            await resolveCheckFilePath('src/Missing.vue', [web, admin], of()),
+            path.join(web.path, 'src/Missing.vue')
+        );
     });
 });

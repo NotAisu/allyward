@@ -1,6 +1,60 @@
+import * as path from 'path';
 import type { CheckOutcome } from '../analysis-worker';
 import type { AnalysisDocument, Finding, NeedsReview } from '../core/analysis';
 import { positionsOf } from '../core/offsets';
+
+/** A workspace folder root used to resolve relative `filePath` inputs. */
+export interface WorkspaceFolderRoot {
+    name: string;
+    path: string;
+}
+
+/**
+ * Resolves a relative `filePath` against every workspace folder (and, when prefixed with a folder's
+ * name, against that folder). Throws if more than one candidate exists; falls back to the first
+ * folder if none does so the caller keeps its normal not-found behaviour.
+ */
+export async function resolveCheckFilePath(
+    filePath: string,
+    folders: readonly WorkspaceFolderRoot[],
+    exists: (candidatePath: string) => Promise<boolean> | boolean
+): Promise<string> {
+    if (path.isAbsolute(filePath) || folders.length === 0) return filePath;
+
+    const candidates: string[] = [];
+    const seen = new Set<string>();
+    const add = (candidate: string) => {
+        if (!seen.has(candidate)) {
+            seen.add(candidate);
+            candidates.push(candidate);
+        }
+    };
+
+    for (const folder of folders) add(path.join(folder.path, filePath));
+
+    const normalized = filePath.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
+    const slash = normalized.indexOf('/');
+    if (slash > 0) {
+        const prefix = normalized.slice(0, slash);
+        const rest = normalized.slice(slash + 1);
+        if (rest.length > 0) {
+            for (const folder of folders) {
+                if (folder.name === prefix) add(path.join(folder.path, rest));
+            }
+        }
+    }
+
+    const found = await Promise.all(candidates.map(async candidate => (await exists(candidate)) ? candidate : undefined));
+    const matches = found.filter((candidate): candidate is string => candidate !== undefined);
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) {
+        throw new Error(
+            `"${filePath}" matches multiple workspace files: ${matches.join(', ')}. ` +
+            'Pass an absolute path or prefix it with the workspace folder name.'
+        );
+    }
+    return path.join(folders[0].path, filePath);
+}
 
 /** What an agent passes to `a11y_check`: a file, proposed code, or proposed code for a file. */
 export interface CheckToolInput {
