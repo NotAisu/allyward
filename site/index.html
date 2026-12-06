@@ -1088,6 +1088,7 @@
           <div class="tile tile-dark span-6">
             <h3>Local stdio MCP for Coding Agents</h3>
             <p>Offline, read-only MCP server with <code>check</code> (files, folders, or proposed code before writing), <code>explain_rule</code>, <code>list_rules</code>, and the <code>allyward_review</code> prompt.</p>
+            <p>The repository Baseline applies when the repository root is inside an authorized MCP root. If the client authorizes only a subfolder, Findings covered by the parent Baseline can count as blocking.</p>
             <pre tabindex="0"><code>npx -y allyward@1.4.2 mcp</code></pre>
             <p>Works with Claude Code, Cursor, Codex, VS Code, Windsurf, Cline, Roo Code, Zed, and Gemini CLI.</p>
           </div>

@@ -1,5 +1,4 @@
 import type { Finding } from './analysis';
-import { currentRuleId } from './ignore';
 
 /** A committed baseline: the Findings a legacy project accepts for now, so only new ones block. */
 export interface Baseline {
@@ -58,16 +57,6 @@ export function matchBaseline(baseline: Baseline, findings: Omit<BaselineEntry, 
 export function baselinedIn(baseline: Baseline | undefined, file: string, text: string, findings: Pick<Finding, 'ruleId' | 'range'>[]): boolean[] {
     if (!baseline) return findings.map(() => false);
     return matchBaseline(baseline, findings.map(f => ({ ruleId: f.ruleId, file, element: elementOf(text, f) })), new Set()).baselined;
-}
-
-/** A baseline read from its file, its rule ids named as they are now; anything else is a configuration error the caller reports. */
-export function parseBaseline(text: string): Baseline {
-    const value = JSON.parse(text) as Partial<Baseline>;
-    if (value.version !== 1 || !Array.isArray(value.findings) || !value.findings.every(entry =>
-        typeof entry.ruleId === 'string' && typeof entry.file === 'string' && typeof entry.element === 'string' && Number.isInteger(entry.count) && entry.count > 0)) {
-        throw new Error('not an Allyward baseline (version 1)');
-    }
-    return { version: 1, findings: value.findings.map(entry => ({ ...entry, ruleId: currentRuleId(entry.ruleId) })) };
 }
 
 /**

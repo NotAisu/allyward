@@ -8,8 +8,8 @@ import { z } from 'zod';
 import { documentedRules, ruleDoc } from '../core/rule-docs';
 import { CHECK_LANGUAGES, workspaceLanguageId } from '../core/languages';
 import SKILL from '../../skills/allyward/SKILL.md';
-import { BASELINE_FILES } from '../core/project';
-import { analysisWorker, checkAll, diskSource, posix, projectBaseline, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
+import { BaselineError, projectBaseline } from '../core/project';
+import { analysisWorker, checkAll, diskProject, diskSource, isRepository, posix, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
 import type { CheckOutput } from './output';
 import { explanation, ruleList } from './rules';
 import { ConfigError } from './settings';
@@ -32,7 +32,7 @@ const CHECK_DESCRIPTION = 'Runs Allyward\'s deterministic WCAG 2.2 AA Check and 
     + '(schema version 1): Findings of Proven rules with line, WCAG criteria, rule, message, help URL and exact `fix` edits where there are any, '
     + 'and the Needs Review entries the Check cannot decide from source. Pass `paths` to check files or folders of the project, or `code` with `path` '
     + '(or `languageId`) to check proposed code before writing it. The project\'s .vscode/settings.json rule settings, Component Mapping, '
-    + 'ignore comments and committed baseline apply; a Finding the baseline covers is `baselined` and never `blocking`. A file that cannot be checked (parse error, engine failure) is a tool error, never an empty result. '
+    + 'ignore comments and any committed baseline inside the authorized roots apply; a Finding the baseline covers is `baselined` and never `blocking`. A file that cannot be checked (parse error, engine failure) is a tool error, never an empty result. '
     + 'For folders the summary counts Findings per file, rule and criterion over every file, while `files` lists only the first files up to '
     + '`limit`; `truncated` says whether files were left out and `hint` how to narrow down.';
 
@@ -64,8 +64,9 @@ export async function serve(fallback: string, version: string): Promise<number> 
         annotations: READ_ONLY
     }, async input => {
         try {
-            const { root, sources, folder } = sourcesOf(await currentRoots(), input);
-            const checked = await checkAll(sources, await settingsIn(root), baselineIn(root), SEVERITY_RANK.warning, worker);
+            const roots = await currentRoots();
+            const { root, sources, folder } = sourcesOf(roots, input);
+            const checked = await checkAll(sources, await settingsIn(root), await baselineIn(root, roots), SEVERITY_RANK.warning, worker);
             const output = folder ? limited(checked, input.limit ?? DEFAULT_LIMIT) : checked;
             const json = { type: 'text' as const, text: JSON.stringify(output, null, 2) };
             const failed = checked.files.filter(file => file.status === 'failed');
@@ -74,7 +75,7 @@ export async function serve(fallback: string, version: string): Promise<number> 
             const reasons = failed.map(file => `${file.file} could not be checked: ${file.error}`).join('\n');
             return { isError: true, content: [{ type: 'text', text: reasons }, json] };
         } catch (error) {
-            if (!(error instanceof Refused || error instanceof ConfigError)) throw error;
+            if (!(error instanceof Refused || error instanceof ConfigError || error instanceof BaselineError)) throw error;
             return { isError: true, content: [{ type: 'text', text: error.message }] };
         }
     });
@@ -197,7 +198,11 @@ function locate(roots: string[], p: string, rootAllowed = false): { root: string
 // The root-relative path of `p`, or undefined when it, or what a symlink on its way points to, leaves the root;
 // the root itself ('') only when `rootAllowed`
 function inside(root: string, p: string, rootAllowed = false): string | undefined {
-    const relative = path.relative(root, realPath(path.resolve(root, p)));
+    return relativeInside(root, realPath(path.resolve(root, p)), rootAllowed);
+}
+
+function relativeInside(root: string, absolute: string, rootAllowed = false): string | undefined {
+    const relative = path.relative(root, absolute);
     if ((relative === '' && !rootAllowed) || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return undefined;
     return posix(relative);
 }
@@ -216,12 +221,28 @@ function settingsIn(root: string) {
     return settingsOf(root);
 }
 
-// The default baseline, as `allyward check` reads it
-function baselineIn(root: string) {
-    const file = BASELINE_FILES.map(name => path.join(root, name)).find(file => fs.existsSync(file));
-    if (file === undefined) return undefined;
-    if (inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
-    return projectBaseline(root, file);
+// Look for the repository only inside the client's roots, even when the file is checked relative to a subfolder.
+function authorizedRepository(root: string, roots: string[]): string {
+    for (let dir = root; roots.some(allowed => relativeInside(allowed, dir, true) !== undefined); dir = path.dirname(dir)) {
+        if (isRepository(dir)) return dir;
+        if (path.dirname(dir) === dir) break;
+    }
+    return root;
+}
+
+async function baselineIn(root: string, roots: string[]) {
+    const repository = authorizedRepository(root, roots);
+    const baseline = await projectBaseline(diskProject(repository, file => {
+        if (relativeInside(repository, file) === undefined) throw new Refused(`${file} is outside the project ${repository}`);
+    }));
+    if (!baseline || root === repository) return baseline;
+
+    // Baseline entries name files from the repository. MCP results still name them from the selected root.
+    const prefix = `${posix(path.relative(repository, root))}/`;
+    return {
+        ...baseline,
+        findings: baseline.findings.filter(entry => entry.file.startsWith(prefix)).map(entry => ({ ...entry, file: entry.file.slice(prefix.length) }))
+    };
 }
 
 // A folder's result: the counts over every file, the files cut to `limit`

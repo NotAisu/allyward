@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
-import { baselinedIn, parseBaseline, repositoryRootOf, type Baseline } from './core/baseline';
+import { baselinedIn, repositoryRootOf, type Baseline } from './core/baseline';
 import type { AnalysisResult, Finding } from './core/analysis';
 import { logText } from './core/log-text';
-import { BASELINE_FILES } from './core/project';
+import { BASELINE_FILES, projectBaseline } from './core/project';
 
 /**
  * The editor's view of the committed baseline (#39): which Findings the `.allyward-baseline.json` that
@@ -63,24 +63,14 @@ export class EditorBaseline implements vscode.Disposable {
     }
 
     private async load(root: vscode.Uri): Promise<Baseline | undefined> {
-        for (const name of BASELINE_FILES) {
-            let bytes: Uint8Array;
-            try {
-                bytes = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, name));
-            } catch {
-                continue;
-            }
-            try {
-                return parseBaseline(new TextDecoder().decode(bytes));
-            } catch (error) {
-                // The command line stops on such a file; the editor shows every Finding and says why
-                const message = `Allyward cannot read the baseline ${name}, so it hides no Findings: ${logText(error instanceof Error ? error.message : String(error))}`;
-                this.log.warn(message);
-                void vscode.window.showWarningMessage(message);
-                return undefined;
-            }
+        try {
+            return await projectBaseline({ readConfig: file => readConfig(vscode.Uri.joinPath(root, file)) });
+        } catch (error) {
+            const message = `Allyward hides no Findings. ${logText(error instanceof Error ? error.message : String(error))}`;
+            this.log.warn(message);
+            void vscode.window.showWarningMessage(message);
+            return undefined;
         }
-        return undefined;
     }
 
     private watch(root: vscode.Uri): void {
@@ -96,6 +86,18 @@ export class EditorBaseline implements vscode.Disposable {
         this.roots.clear();
         this.baselines.clear();
     }
+}
+
+async function readConfig(uri: vscode.Uri): Promise<string | undefined> {
+    let stat: vscode.FileStat;
+    try {
+        stat = await vscode.workspace.fs.stat(uri);
+    } catch (error) {
+        if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') return undefined;
+        throw error;
+    }
+    if (!(stat.type & vscode.FileType.File)) throw new Error('not a regular file');
+    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
 }
 
 function cached<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {

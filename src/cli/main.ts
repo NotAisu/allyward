@@ -5,8 +5,8 @@ import { type Severity } from '../core/analysis';
 import { markdownReport } from '../core/report';
 import { workspaceLanguageId } from '../core/languages';
 import { baselineOf } from '../core/baseline';
-import { BASELINE_FILES } from '../core/project';
-import { checkAll, diskSource, elementAt, git, isRepository, posix, projectBaseline, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
+import { BaselineError, BASELINE_FILES, projectBaseline } from '../core/project';
+import { checkAll, diskProject, diskSource, elementAt, git, isRepository, posix, settingsOf, SEVERITY_RANK, treeFiles, type Source } from './check';
 import { serve } from './mcp';
 import { explanation, ruleList } from './rules';
 import { helpBanner, sarif, supportsColor, text, type CheckOutput } from './output';
@@ -84,7 +84,7 @@ async function main(argv: string[]): Promise<number> {
         : values.staged ? stagedSources(root)
             : values.changed !== undefined ? changedSources(root, values.changed)
                 : treeSources(root, args.length ? args : ['.']);
-    const baseline = command === 'check' ? projectBaseline(root, values.baseline) : undefined;
+    const baseline = command === 'check' ? await projectBaseline(diskProject(root), values.baseline) : undefined;
 
     const output = await checkAll(sources, options, baseline, SEVERITY_RANK[values['fail-on'] as Severity]);
     if (command === 'baseline') {
@@ -173,7 +173,7 @@ function rules(format: string): number {
 main(process.argv.slice(2)).then(
     code => { process.exitCode = code; },
     (error: unknown) => {
-        const known = error instanceof UsageError || error instanceof ConfigError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS');
+        const known = error instanceof UsageError || error instanceof ConfigError || error instanceof BaselineError || (error as { code?: string }).code?.startsWith('ERR_PARSE_ARGS');
         process.stderr.write(`allyward: ${(error as Error).message}\n${known ? '' : (error as Error).stack ?? ''}`);
         process.exitCode = EXIT.usage;
     }

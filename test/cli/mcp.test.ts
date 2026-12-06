@@ -253,6 +253,29 @@ describe('allyward mcp', function () {
         assert.match(broken.content[0].text, /baseline .*cannot be read/);
     });
 
+    it('applies the monorepo Baseline to a subfolder when the client also authorizes the repository root', async () => {
+        const dir = project({ 'packages/chart/Chart.vue': FAILING });
+        assert.strictEqual(spawnSync('git', ['init', '-q'], { cwd: dir }).status, 0);
+        assert.strictEqual(cli(dir, ['baseline']).status, 0);
+        const subfolder = path.join(dir, 'packages', 'chart');
+        const roots = { dirs: [subfolder, dir] };
+        client = await connect(subfolder, roots);
+
+        const result = output(await check(client, { paths: ['Chart.vue'] }));
+
+        assert.strictEqual(result.files[0].file, 'Chart.vue');
+        assert.strictEqual(result.summary.baselined, 1);
+        assert.strictEqual(result.summary.blocking, 0);
+
+        roots.dirs = [subfolder];
+        await client.sendRootsListChanged();
+        fs.writeFileSync(path.join(dir, '.allyward-baseline.json'), '{');
+
+        const subfolderOnly = output(await check(client, { paths: ['Chart.vue'] }));
+        assert.strictEqual(subfolderOnly.summary.baselined, 0);
+        assert.strictEqual(subfolderOnly.summary.blocking, 1);
+    });
+
     it('refuses only the baseline it reads when that one lies outside the project (#203)', async () => {
         const outside = project({ 'baseline.json': '{' });
         const dir = project({ 'src/Chart.vue': FAILING });
