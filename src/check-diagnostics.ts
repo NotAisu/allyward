@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { AnalysisWorker, CheckOutcome, EngineUsage, WorkerLog } from './analysis-worker';
 import { CheckSchedule } from './check-schedule';
 import { AnalysisDocument, AnalysisOptions, AnalysisResult, checkLanguageId, Finding, RuleSetting } from './core/analysis';
+import { CHECK_SETTINGS } from './core/project';
 import type { EditorBaseline } from './editor-baseline';
 import type { FindingsTree } from './findings-tree';
 import { diagnosticMessage, HOVER_COMMANDS, learnMarkdown } from './learn-hover';
@@ -211,11 +212,11 @@ export function codeOf(diagnostic: vscode.Diagnostic): string | number | undefin
 // read from settings, never from project files. Copied, since VS Code returns settings as proxies the worker's
 // structured clone rejects
 function options(scope?: vscode.ConfigurationScope): AnalysisOptions {
-    const polymorphicPropName = vscode.workspace.getConfiguration('allyward', scope).get<string>('polymorphicPropName', '');
+    const polymorphicPropName = vscode.workspace.getConfiguration(undefined, scope).get<string>(CHECK_SETTINGS.polymorphicPropName, '');
     return {
-        rules: { ...vscode.workspace.getConfiguration('allyward', scope).get<Record<string, RuleSetting>>('rules', {}) },
+        rules: { ...vscode.workspace.getConfiguration(undefined, scope).get<Record<string, RuleSetting>>(CHECK_SETTINGS.rules, {}) },
         components: {
-            components: { ...vscode.workspace.getConfiguration('allyward', scope).get<Record<string, string>>('components', {}) },
+            components: { ...vscode.workspace.getConfiguration(undefined, scope).get<Record<string, string>>(CHECK_SETTINGS.components, {}) },
             ...polymorphicPropName ? { polymorphicPropName } : {}
         }
     };

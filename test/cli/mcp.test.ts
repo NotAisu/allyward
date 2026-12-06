@@ -253,6 +253,22 @@ describe('allyward mcp', function () {
         assert.match(broken.content[0].text, /baseline .*cannot be read/);
     });
 
+    it('refuses only the baseline it reads when that one lies outside the project (#203)', async () => {
+        const outside = project({ 'baseline.json': '{' });
+        const dir = project({ 'src/Chart.vue': FAILING });
+        assert.strictEqual(cli(dir, ['baseline']).status, 0);
+        // The old name is never read while the new one exists
+        fs.symlinkSync(path.join(outside, 'baseline.json'), path.join(dir, '.allyproof-baseline.json'));
+        client = await connect(dir);
+
+        assert.strictEqual(output(await check(client, { paths: ['src/Chart.vue'] })).summary.baselined, 1);
+
+        fs.rmSync(path.join(dir, '.allyward-baseline.json'));
+        const refused = await check(client, { paths: ['src/Chart.vue'] });
+        assert.strictEqual(refused.isError, true);
+        assert.match(refused.content[0].text, /outside the project/);
+    });
+
     it('returns the same result for the same input', async () => {
         client = await connect(project({ 'src/Chart.vue': FAILING, 'src/Map.vue': '<template>\n  <div role="bogus">Text</div>\n</template>\n' }));
         const args = { paths: ['src/Chart.vue', 'src/Map.vue'] };

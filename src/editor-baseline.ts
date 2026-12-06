@@ -4,7 +4,6 @@ import type { AnalysisResult, Finding } from './core/analysis';
 import { logText } from './core/log-text';
 import { BASELINE_FILES } from './core/project';
 
-
 /**
  * The editor's view of the committed baseline (#39): which Findings the `.allyward-baseline.json` that
  * `allyward baseline` wrote covers, matched as `allyward check` matches them. Like the command line it sits at the

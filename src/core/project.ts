@@ -1,7 +1,7 @@
 import { buildTheme, isStylesheet, MAX_STYLESHEET_BYTES, MAX_STYLESHEETS, type Theme } from './theme';
 
 // The project's inputs to the Check as the command line and the editor both read them (#203), so the two cannot
-// disagree (ADR 0006): which stylesheets make the Theme, where the baseline sits and which settings apply. Every
+// drift apart (ADR 0006): which stylesheets make the Theme, where the baseline sits and which settings apply. Every
 // file is data, never executed (ADR 0002)
 
 /** The files of one project: the command line reads them from disk and Git, the editor from its workspace folder. */
@@ -16,7 +16,7 @@ export interface ProjectFiles {
 export const BASELINE_FILES = ['.allyward-baseline.json', '.allyproof-baseline.json'];
 
 /** The settings of the Check, in `.vscode/settings.json` and the editor's settings alike. */
-export const CHECK_SETTINGS = ['allyward.rules', 'allyward.components', 'allyward.polymorphicPropName'];
+export const CHECK_SETTINGS = { rules: 'allyward.rules', components: 'allyward.components', polymorphicPropName: 'allyward.polymorphicPropName' } as const;
 
 // Installed dependencies and dot folders hold no stylesheet of the project's own
 const OUTSIDE_THEME = /(^|\/)(node_modules|\.[^/]*)\//;

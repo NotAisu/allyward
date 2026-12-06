@@ -3,7 +3,7 @@ import { projectTheme } from './core/project';
 import { STYLESHEET_EXTENSIONS, type Theme } from './core/theme';
 import { ignoredFiles, type Gitignore } from './workspace-check';
 
-// The Theme of each workspace folder's stylesheets (#38), chosen by the same rules as on the command line (#203):
+// The Theme of each workspace folder's stylesheets (#38), chosen by the command line's rules (#203):
 // rebuilt when a stylesheet changes, so open files are checked again against the new values
 
 const PATTERN = `**/*{${STYLESHEET_EXTENSIONS.join(',')}}`;
@@ -72,13 +72,14 @@ export class WorkspaceThemes implements vscode.Disposable {
     }
 }
 
-// The workspace folder as a project: the files `.gitignore` leaves, as Git leaves them on the command line
+// The workspace folder as a project: the files its `.gitignore` files leave. Git on the command line also applies
+// `.git/info/exclude`, the global excludes and a `.gitignore` above the folder; the editor reads none of those
 function themeOf(folder: vscode.WorkspaceFolder): Promise<Theme | undefined> {
     return projectTheme({
         list: async () => {
             const [uris, gitignoreUris] = await Promise.all([
                 vscode.workspace.findFiles(new vscode.RelativePattern(folder, PATTERN), EXCLUDE),
-                vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/.gitignore'))
+                vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/.gitignore'), '**/node_modules/**')
             ]);
             const ignored = ignoredFiles(await Promise.all(gitignoreUris.map(async (uri): Promise<Gitignore> => ({
                 dir: uri.path.slice(0, -'/.gitignore'.length),
@@ -89,10 +90,15 @@ function themeOf(folder: vscode.WorkspaceFolder): Promise<Theme | undefined> {
         },
         read: async (file, maxBytes) => {
             const uri = vscode.Uri.joinPath(folder.uri, file);
-            const stat = await vscode.workspace.fs.stat(uri);
-            // A symlink may point out of the workspace, so only regular files are read
-            if (stat.type !== vscode.FileType.File || stat.size > maxBytes) return undefined;
-            return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+            try {
+                const stat = await vscode.workspace.fs.stat(uri);
+                // A symlink may point out of the workspace, so only regular files are read
+                if (stat.type !== vscode.FileType.File || stat.size > maxBytes) return undefined;
+                return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+            } catch {
+                // Deleted since the search: the other stylesheets still make the Theme
+                return undefined;
+            }
         }
     });
 }

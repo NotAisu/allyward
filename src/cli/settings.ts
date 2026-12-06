@@ -1,4 +1,5 @@
 import type { AnalysisOptions, RuleSetting } from '../core/analysis';
+import { CHECK_SETTINGS } from '../core/project';
 
 /** A problem with the configuration the command line was given; exit code 2. */
 export class ConfigError extends Error {}
@@ -17,9 +18,9 @@ export function optionsFromSettings(text: string, file: string): AnalysisOptions
         throw new ConfigError(`${file} is not valid JSON: ${(error as Error).message}`);
     }
     if (!isRecord(settings)) throw new ConfigError(`${file} must hold a JSON object`);
-    const rules = settings['allyward.rules'] ?? {};
-    const components = settings['allyward.components'] ?? {};
-    const polymorphicPropName = settings['allyward.polymorphicPropName'] ?? '';
+    const rules = settings[CHECK_SETTINGS.rules] ?? {};
+    const components = settings[CHECK_SETTINGS.components] ?? {};
+    const polymorphicPropName = settings[CHECK_SETTINGS.polymorphicPropName] ?? '';
     if (!isRecord(rules) || !Object.values(rules).every(value => RULE_SETTINGS.includes(value as RuleSetting))) {
         throw new ConfigError(`allyward.rules in ${file} maps rule ids to one of ${RULE_SETTINGS.join(', ')}`);
     }

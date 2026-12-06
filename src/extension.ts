@@ -112,7 +112,7 @@ export function activate(context: vscode.ExtensionContext): TestingApi | undefin
             aiReview.reviewOnSave(document);
         }),
         vscode.workspace.onDidChangeConfiguration(event => {
-            if (CHECK_SETTINGS.some(setting => event.affectsConfiguration(setting))) vscode.workspace.textDocuments.forEach(document => void runDiagnostics(document));
+            if (Object.values(CHECK_SETTINGS).some(setting => event.affectsConfiguration(setting))) vscode.workspace.textDocuments.forEach(document => void runDiagnostics(document));
             if (event.affectsConfiguration('allyward.aiReview')) {
                 void vscode.commands.executeCommand('setContext', 'allyward.aiAvailable', aiAvailable());
                 void aiReview.showIdle();

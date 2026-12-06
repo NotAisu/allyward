@@ -218,9 +218,8 @@ function settingsIn(root: string) {
 
 // The default baseline, as `allyward check` reads it
 function baselineIn(root: string) {
-    for (const file of BASELINE_FILES.map(name => path.join(root, name))) {
-        if (fs.existsSync(file) && inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
-    }
+    const file = BASELINE_FILES.map(name => path.join(root, name)).find(file => fs.existsSync(file));
+    if (file !== undefined && inside(root, file) === undefined) throw new Refused(`${file} is outside the project ${root}`);
     return projectBaseline(root);
 }
 
