@@ -2,6 +2,12 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
+## Unreleased
+
+- The editor checks open files again when a stylesheet or `.gitignore` changes in a project that sits inside a dot folder, such as `~/.worktrees/app`. Before, it skipped every change there as if it were in a dot folder of the project.
+- `allyward check` and the MCP `check` tool no longer count the baselined Findings of a file that could not be checked as fixed in `fixedSinceBaseline`.
+- The privacy FAQ and `llms.txt` say that AI Review also runs on save once `allyward.aiReview.auto` is turned on in the user settings.
+
 ## 1.4.3
 
 - The command line, the MCP server and `a11y_check` count lines as the editor does: U+2028 and U+2029 no longer start a new line in their results (#202).

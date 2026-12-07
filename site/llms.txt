@@ -9,7 +9,7 @@ Allyward checks source code statically while you write, in CI, or inside coding 
 - **100% local and offline Check:** The VS Code extension Check, npm CLI and local stdio MCP server make zero network requests and run no AI. The GitHub Action runs the same Check; it downloads the CLI from npm and, by default, uploads SARIF to GitHub code scanning.
 - **No telemetry, no account:** Allyward collects nothing and sends nothing about users or usage.
 - **Zero workspace code execution:** Source files are parsed statically, never executed; repository lint configs are never loaded.
-- **Explicit optional AI Review:** In VS Code, AI Review runs only when explicitly invoked, using GitHub Copilot or a local OpenAI-compatible server (LM Studio / Ollama).
+- **Explicit optional AI Review:** In VS Code, AI Review runs only when explicitly invoked, or on save once the user turns on `allyward.aiReview.auto` in their user settings, using GitHub Copilot or a local OpenAI-compatible server (LM Studio / Ollama).
 
 ## Status
 
