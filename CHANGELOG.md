@@ -2,6 +2,10 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
+## Unreleased
+
+- The bundled `axe-core` is updated to 4.14.1. HTML now finds two more `meta-viewport` cases that block zoom (WCAG 1.4.4).
+
 ## 1.4.4
 
 - The editor checks open files again when a stylesheet or `.gitignore` changes in a project that sits inside a dot folder, such as `~/.worktrees/app`. Before, it skipped every change there as if it were in a dot folder of the project.

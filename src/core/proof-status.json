@@ -962,9 +962,9 @@
     },
     "meta-viewport": {
       "html": {
-        "correct": 84,
+        "correct": 86,
         "wrong": 0,
-        "lowerBound": 0.964,
+        "lowerBound": 0.965,
         "proven": true
       }
     },
