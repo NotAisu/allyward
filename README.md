@@ -1,8 +1,8 @@
 # Allyward – WCAG 2.2 Accessibility Checker
 
 [![Install in VS Code](https://img.shields.io/visual-studio-marketplace/v/aisu.allyward?label=VS%20Code%20Marketplace&logo=visualstudiocode&color=007ACC)](https://marketplace.visualstudio.com/items?itemName=aisu.allyward)
-[![Install MCP in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=allyward&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22allyward%401.4.4%22%2C%22mcp%22%5D%7D)
-[![Install MCP in Cursor](https://img.shields.io/badge/Cursor-Install_MCP-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=allyward&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFsbHl3YXJkQDEuNC40IiwibWNwIl19)
+[![Install MCP in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=allyward&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22allyward%401.4.5%22%2C%22mcp%22%5D%7D)
+[![Install MCP in Cursor](https://img.shields.io/badge/Cursor-Install_MCP-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=allyward&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFsbHl3YXJkQDEuNC41IiwibWNwIl19)
 [![npm](https://img.shields.io/npm/v/allyward?logo=npm&color=CB3837)](https://www.npmjs.com/package/allyward)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Website](https://img.shields.io/badge/website-allyward-1b2a4a)](https://notaisu.github.io/allyward/)
@@ -62,7 +62,7 @@ steps:
   - uses: actions/checkout@v7
     with:
       fetch-depth: 0
-  - uses: NotAisu/allyward@v1.4.4
+  - uses: NotAisu/allyward@v1.4.5
 ```
 
 **Allyward: Set Up Commit Check** in the editor adds the check to lefthook, Husky, lint-staged, pre-commit or a plain Git hook for you. Details: [Block inaccessible commits](#block-inaccessible-commits).
@@ -72,7 +72,7 @@ steps:
 Give your agent the Check as an MCP server, so it verifies its own fixes before writing them:
 
 ```sh
-npx -y allyward@1.4.4 mcp
+npx -y allyward@1.4.5 mcp
 ```
 
 Use the install badges above for VS Code and Cursor, or see [Use the Skill and MCP server in your own agent](#use-the-skill-and-mcp-server-in-your-own-agent) for Claude Code, Codex, Windsurf, Cline, Roo Code, Zed and Gemini CLI.
@@ -140,7 +140,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
   ```toml
   [mcp_servers.allyward]
   command = "npx"
-  args = ["-y", "allyward@1.4.4", "mcp"]
+  args = ["-y", "allyward@1.4.5", "mcp"]
   ```
 - **Cursor**: this repository is a Cursor plugin (`.cursor-plugin/plugin.json`, `.cursor/rules/allyward.mdc` and `skills/allyward/SKILL.md`) that bundles the pinned MCP server, the Skill and the check-first rule. Or use the one-click **Install MCP in Cursor** badge above, or add to `.cursor/mcp.json`:
   ```json
@@ -148,7 +148,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
     "mcpServers": {
       "allyward": {
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
@@ -159,7 +159,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
     "mcpServers": {
       "allyward": {
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
@@ -170,7 +170,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
     "mcpServers": {
       "allyward": {
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
@@ -181,7 +181,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
     "context_servers": {
       "allyward": {
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
@@ -193,7 +193,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
       "allyward": {
         "type": "stdio",
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
@@ -204,7 +204,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
     "mcpServers": {
       "allyward": {
         "command": "npx",
-        "args": ["-y", "allyward@1.4.4", "mcp"]
+        "args": ["-y", "allyward@1.4.5", "mcp"]
       }
     }
   }
