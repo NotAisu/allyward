@@ -3,7 +3,7 @@
   "name": "io.github.NotAisu/allyward",
   "title": "Allyward",
   "description": "WCAG 2.2 AA accessibility checker for HTML, React, Vue, Svelte, Angular and Astro code.",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "repository": {
     "url": "https://github.com/NotAisu/allyward",
     "source": "github"
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "allyward",
-      "version": "1.4.3",
+      "version": "1.4.4",
       "transport": {
         "type": "stdio"
       },

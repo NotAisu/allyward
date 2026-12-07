@@ -2,7 +2,7 @@
   "name": "allyward",
   "displayName": "Allyward – WCAG 2.2 Accessibility Checker",
   "description": "Check HTML, React, Vue, Svelte, Angular and Astro code against WCAG 2.2 AA while you type, with optional AI Review. No telemetry, no account.",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "publisher": "aisu",
   "license": "MIT",
   "pricing": "Free",
