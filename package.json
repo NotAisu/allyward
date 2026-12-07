@@ -451,7 +451,7 @@
     "eslint-plugin-jsx-a11y-x": "0.2.0",
     "eslint-plugin-vuejs-accessibility": "2.6.3",
     "globals": "17.14.0",
-    "ignore": "7.0.12",
+    "ignore": "7.0.17",
     "svelte": "5.59.2",
     "tailwindcss": "4.3.5",
     "typescript": "5.4.5",
