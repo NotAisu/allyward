@@ -2,11 +2,13 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
-## Unreleased
+## 1.4.4
 
 - The editor checks open files again when a stylesheet or `.gitignore` changes in a project that sits inside a dot folder, such as `~/.worktrees/app`. Before, it skipped every change there as if it were in a dot folder of the project.
 - `allyward check` and the MCP `check` tool no longer count the baselined Findings of a file that could not be checked as fixed in `fixedSinceBaseline`.
 - The privacy FAQ and `llms.txt` say that AI Review also runs on save once `allyward.aiReview.auto` is turned on in the user settings.
+- The editor matches `.gitignore` files as Git does in two more cases: `***` path segments and a byte order mark on a line other than the first. The bundled `ignore` is updated to 7.0.17.
+- A correction to 1.4.3: the editor and the command line use the same stylesheets for the Theme in a Git repository, except that Git also counts a tracked stylesheet that `.gitignore` lists, and the command line ignores `.gitignore` in a folder that is not a Git repository.
 
 ## 1.4.3
 

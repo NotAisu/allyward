@@ -1,6 +1,6 @@
 {
   "name": "allyward",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Check HTML, React, Vue, Svelte, Angular and Astro code against WCAG 2.2 AA with the deterministic Check and a verified fix loop.",
   "author": {
     "name": "NotAisu"
