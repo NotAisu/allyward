@@ -2,7 +2,7 @@
 
 Pre-releases use odd minor versions, stable releases even ones.
 
-## Unreleased
+## 1.4.5
 
 - The bundled `axe-core` is updated to 4.14.1. HTML now finds two more `meta-viewport` cases that block zoom (WCAG 1.4.4).
 
