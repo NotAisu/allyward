@@ -326,7 +326,7 @@ A rule reports Findings only once it has proven its precision on real code: on i
 | HTML | `link-name` | 2.4.4, 4.1.2 | 108 of 108 | 97.2 % |
 | HTML | `marquee` | 2.2.2 | 81 of 81 | 96.3 % |
 | HTML | `meta-refresh` | 2.2.1 | 84 of 84 | 96.4 % |
-| HTML | `meta-viewport` | 1.4.4 | 84 of 84 | 96.4 % |
+| HTML | `meta-viewport` | 1.4.4 | 86 of 86 | 96.5 % |
 | HTML | `valid-lang` | 3.1.2 | 80 of 80 | 96.3 % |
 | JSX | `allyward/button-name` | 4.1.2 | 86 of 86 | 96.5 % |
 | JSX | `allyward/label-in-name` | 2.5.3 | 72 of 72 | 95.9 % |

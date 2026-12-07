@@ -99,10 +99,10 @@
   },
   "1.4.4": {
     "precision": 1,
-    "recall": 0.966,
-    "tp": 85,
+    "recall": 0.989,
+    "tp": 87,
     "fp": 0,
-    "fn": 3
+    "fn": 1
   },
   "1.4.5": {
     "precision": null,

@@ -2,7 +2,7 @@
 
 > Local, offline WCAG 2.2 A/AA static accessibility checker for HTML, React (JSX/TSX), Vue, Svelte, Angular, and Astro. Version 1.4.4, MIT-licensed, zero telemetry, zero accounts, and zero workspace code execution.
 
-Allyward checks source code statically while you write, in CI, or inside coding agents. Only Proven rules (82 Proven rules across 7 formats; 7,374 of 7,374 correct = 100% measured precision, >= 95% Clopper-Pearson lower bound at 95% confidence) report blocking Findings. Unproven rules and criteria only the rendered page decides (contrast that is not certain from source, target size) are listed under Needs Review instead of silent passes.
+Allyward checks source code statically while you write, in CI, or inside coding agents. Only Proven rules (82 Proven rules across 7 formats; 7,376 of 7,376 correct = 100% measured precision, >= 95% Clopper-Pearson lower bound at 95% confidence) report blocking Findings. Unproven rules and criteria only the rendered page decides (contrast that is not certain from source, target size) are listed under Needs Review instead of silent passes.
 
 ## Guarantees
 
@@ -63,7 +63,7 @@ Maintained, feature-complete: security fixes, dependency updates, bug fixes, and
 
 ## Proof & Reproducible Agent Eval
 
-- Ground-truth evidence: `src/core/proof-status.json` and `test/ground-truth/` (82 Proven rules, 7,374/7,374 correct, 100% measured precision, >= 95% Clopper-Pearson lower bound at 95% confidence).
+- Ground-truth evidence: `src/core/proof-status.json` and `test/ground-truth/` (82 Proven rules, 7,376/7,376 correct, 100% measured precision, >= 95% Clopper-Pearson lower bound at 95% confidence).
 - Local agent evaluation harness (without vs. with Allyward MCP + Skill):
   - `npm run bundle`
   - `npm run eval:agent -- --dry-run --limit 1`
@@ -88,7 +88,7 @@ All 55 WCAG 2.2 Level A and AA criteria (excluding obsolete 4.1.1 Parsing), each
 - **1.4.1 Use of Color** (Level A) — Primary layer: AI Review — evidence pending
 - **1.4.2 Audio Control** (Level A) — Primary layer: Browser audit — evidence pending
 - **1.4.3 Contrast (Minimum)** (Level AA) — Primary layer: Browser audit — evidence pending | Partly in the Check, where the source decides: Proven: HTML: `allyward/text-contrast` (correct: 64, wrong: 0, lowerBound: 0.954); JSX: `allyward/text-contrast` (correct: 116, wrong: 0, lowerBound: 0.974); TSX: `allyward/text-contrast` (correct: 89, wrong: 0, lowerBound: 0.966); Vue: `allyward/text-contrast` (correct: 84, wrong: 0, lowerBound: 0.964)
-- **1.4.4 Resize Text** (Level AA) — Primary layer: Check — Proven: HTML: `meta-viewport` (correct: 84, wrong: 0, lowerBound: 0.964)
+- **1.4.4 Resize Text** (Level AA) — Primary layer: Check — Proven: HTML: `meta-viewport` (correct: 86, wrong: 0, lowerBound: 0.965)
 - **1.4.5 Images of Text** (Level AA) — Primary layer: Person — evidence pending
 - **1.4.10 Reflow** (Level AA) — Primary layer: Browser audit — evidence pending
 - **1.4.11 Non-text Contrast** (Level AA) — Primary layer: Browser audit — evidence pending
