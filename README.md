@@ -1,6 +1,7 @@
 # Allyward – WCAG 2.2 Accessibility Checker
 
 [![Install in VS Code](https://img.shields.io/visual-studio-marketplace/v/aisu.allyward?label=VS%20Code%20Marketplace&logo=visualstudiocode&color=007ACC)](https://marketplace.visualstudio.com/items?itemName=aisu.allyward)
+[![Install on Open VSX](https://img.shields.io/open-vsx/v/aisu/allyward?label=Open%20VSX&color=a60ee5)](https://open-vsx.org/extension/aisu/allyward)
 [![Install MCP in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=allyward&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22allyward%401.4.5%22%2C%22mcp%22%5D%7D)
 [![Install MCP in Cursor](https://img.shields.io/badge/Cursor-Install_MCP-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=allyward&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFsbHl3YXJkQDEuNC41IiwibWNwIl19)
 [![npm](https://img.shields.io/npm/v/allyward?logo=npm&color=CB3837)](https://www.npmjs.com/package/allyward)
@@ -20,10 +21,19 @@ Formerly Allyproof; the [CHANGELOG](CHANGELOG.md) lists the old and new names of
 
 ## Why Allyward
 
-- **Findings you can trust.** A rule reports Findings only once it is a Proven rule: at least 95 % precision (95 % confidence) on independently labelled real code. Every Finding names its WCAG 2.2 success criterion and explains how to fix it.
+- **Findings you can trust.** A rule reports Findings only once it is a Proven rule: at least 95 % precision (95 % confidence) on independently labelled real code — **82 Proven rules with 7,376 of 7,376 judged Findings correct (0 false positives)**. Every Finding names its WCAG 2.2 success criterion and explains how to fix it.
 - **Honest about its limits.** Contrast the source cannot decide, target size and other things only the rendered page decides are listed as Needs Review, so a clean Check never pretends to be a clean audit.
 - **One Check everywhere.** The editor, the command line, the GitHub Action and the MCP server for coding agents run the same engines and rules with the same settings, so your agent, your CI and you see the same result.
 - **Safe for any codebase.** Your files are parsed, never executed, and your workspace's own lint config is never loaded.
+
+### How Allyward compares
+
+| Tool | Frameworks | Offline source check | Precision bar | Local MCP & Skills | License |
+| --- | --- | --- | --- | --- | --- |
+| **Allyward** | HTML, JSX, TSX, Vue, Svelte, Angular, Astro | Yes (zero config, no browser) | 82 Proven rules (0 false positives on 7,376 judged Findings); uncertain → Needs Review | Yes (`npx -y allyward@1.4.5 mcp` + Skills) | MIT, free |
+| axe DevTools | Rendered DOM; HTML/JSX/Vue/Angular (paid Linter) | Source linter requires paid plan | Curated axe-core rules | No open-source local stdio MCP bundle | Freemium / commercial |
+| eslint-plugin-jsx-a11y | JSX / TSX via project ESLint config | Yes, inside an ESLint setup | Manual per-rule ESLint config | No built-in MCP server or Skill | MIT, free |
+| Lighthouse / Pa11y | Rendered pages in headless Chromium | No (requires running app + browser) | Live DOM audits | No built-in MCP server or Skill | Apache-2.0 / LGPL-3.0 |
 
 ## Quick start
 
@@ -48,7 +58,7 @@ Run **Allyward: Check Workspace** to check the whole project, or **Allyward: Exp
 ### On the command line and in CI
 
 ```sh
-npx allyward check                 # check the repository (needs Node 24.15+)
+npx allyward check                 # check the repository (needs Node 22.22+)
 npx allyward check --staged        # only what is about to be committed
 ```
 
@@ -215,7 +225,7 @@ For coding agents with browser automation tools (Playwright, preview tools or De
 
 ## Block inaccessible commits
 
-The command line runs the editor's Check, with the same engines, the rule settings and Component Mapping from `.vscode/settings.json`, and the same ignore comments. It needs Node 24.15, makes no network requests, runs no AI and never executes your code.
+The command line runs the editor's Check, with the same engines, the rule settings and Component Mapping from `.vscode/settings.json`, and the same ignore comments. It needs Node 22.22+, makes no network requests, runs no AI and never executes your code.
 
 ```sh
 npx allyward check                    # the repository, or the paths you name
@@ -289,7 +299,10 @@ A listed criterion means the engine has rules for some of its failures, not that
 
 ### Proven rules
 
-A rule reports Findings only once it has proven its precision on real code: on independently labelled files (the W3C ACT Rules test cases, real pages and components from open-source projects, and real files with one known failure inserted), the 95 % lower confidence bound of its precision is at least 95 %. Until then its matches are listed as Needs Review, as likely failures to verify. A rule proves itself per language, because each language has its own engine. These rules are Proven rules today:
+A rule reports Findings only once it has proven its precision on real code: on independently labelled files (the W3C ACT Rules test cases, real pages and components from open-source projects, and real files with one known failure inserted), the 95 % lower confidence bound of its precision is at least 95 %. Until then its matches are listed as Needs Review, as likely failures to verify. A rule proves itself per language, because each language has its own engine.
+
+<details>
+<summary>View all 82 Proven rules (7,376 of 7,376 judged Findings correct)</summary>
 
 | Language | Rule | Criteria | Correct | Precision at least |
 | --- | --- | --- | --- | --- |
@@ -376,6 +389,8 @@ A rule reports Findings only once it has proven its precision on real code: on i
 | Vue | `vuejs-accessibility/no-distracting-elements` | 2.2.2 | 80 of 80 | 96.3 % |
 | Vue | `vuejs-accessibility/role-has-required-aria-props` | 4.1.2 | 80 of 80 | 96.3 % |
 
+</details>
+
 The evidence of every rule, proven or not, is in [`src/core/proof-status.json`](src/core/proof-status.json), and the labelled files are in [`test/ground-truth`](test/ground-truth).
 
 Allyward's own rules add what the engines miss, in every language and from literal values only (a bound value such as `:autocomplete="mode"` or `style={{ width: 16 }}` is never guessed):
@@ -419,9 +434,9 @@ AI Review sees only source code. It looks for semantic problems the Check cannot
 
 **Which frameworks are supported?** HTML, React (JSX/TSX), Vue, Svelte, Angular templates and Astro. See [Supported languages and editors](#supported-languages-and-editors).
 
-## Status: maintained, feature-complete
+## Status: stable and maintained
 
-Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports are answered within a week (see [SECURITY.md](SECURITY.md)); everything else is best effort, with no promised response time.
+Allyward 1.x is stable and actively maintained with security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. Scope stays intentionally focused rather than chasing new frameworks or noisy rules. Security reports are answered within a week (see [SECURITY.md](SECURITY.md)); bug reports, false positives and feedback are welcome in [Issues](https://github.com/NotAisu/allyward/issues).
 
 ## Feedback
 

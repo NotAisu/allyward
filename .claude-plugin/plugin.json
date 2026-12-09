@@ -11,6 +11,16 @@
     "accessibility",
     "a11y",
     "wcag",
-    "mcp"
+    "wcag-2-2",
+    "mcp",
+    "mcp-server",
+    "agent-skills",
+    "linter",
+    "html",
+    "react",
+    "vue",
+    "svelte",
+    "angular",
+    "astro"
   ]
 }

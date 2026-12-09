@@ -6,9 +6,9 @@ const path = require('path');
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
-// The lowest supported runtime: engines.vscode ^1.123.0 ships Node 24.15 (covers Cursor 3.x).
-// The CI gate runs on the same version; raising it needs a recorded reason in the spec (#5).
-const TARGET = 'node24.15';
+// The lowest supported runtime for the bundled CLI, MCP server and worker: Node 22.22 LTS
+// (matching jsdom and astro-eslint-parser; engines.vscode ^1.123.0 ships Node 24.15, which covers Cursor 3.x).
+const TARGET = 'node22.22';
 
 // Packages of the language engines; each must stay out of the activation shell
 const ENGINE_PACKAGES = ['jsdom', 'axe-core', 'eslint', '@html-eslint', 'eslint-plugin-jsx-a11y-x', 'eslint-plugin-vuejs-accessibility', 'vue-eslint-parser', '@typescript-eslint', 'typescript', 'svelte', '@angular-eslint', 'eslint-plugin-astro', 'astro-eslint-parser', '@astrojs', '@napi-rs', '@emnapi'];
