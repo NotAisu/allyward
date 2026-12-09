@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Allyward — Accessible code, verified before it ships</title>
+  <title>Allyward — Free Offline WCAG 2.2 Accessibility Checker (VS Code, CLI &amp; MCP)</title>
   <meta name="description" content="Local, offline WCAG 2.2 AA accessibility checker for HTML, React, Vue, Svelte, Angular, and Astro. 82 Proven rules with no false positive among 7,376 judged Findings, VS Code, CLI, local stdio MCP, and GitHub Action.">
   <link rel="canonical" href="https://notaisu.github.io/allyward/">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Allyward">
   <meta property="og:url" content="https://notaisu.github.io/allyward/">
-  <meta property="og:title" content="Allyward — Accessible code, verified before it ships">
+  <meta property="og:title" content="Allyward — Free Offline WCAG 2.2 Accessibility Checker (VS Code, CLI &amp; MCP)">
   <meta property="og:description" content="Free, offline WCAG 2.2 AA accessibility checker for HTML, React, Vue, Svelte, Angular, and Astro in VS Code, the CLI, CI, and AI coding agents.">
   <meta property="og:image" content="https://notaisu.github.io/allyward/og.png">
   <meta property="og:image:width" content="1200">
@@ -25,7 +25,9 @@
     "@type": "SoftwareApplication",
     "name": "Allyward",
     "alternateName": "allyward",
+    "softwareVersion": "1.4.5",
     "description": "Free, offline WCAG 2.2 AA accessibility checker for HTML, React, Vue, Svelte, Angular, and Astro in VS Code, the CLI, CI, and AI coding agents.",
+    "keywords": "accessibility, a11y, WCAG 2.2, VS Code extension, Open VSX, MCP server, Claude Code, Cursor, React, Vue, Svelte, Angular, Astro, HTML, offline linter",
     "url": "https://notaisu.github.io/allyward/",
     "image": "https://notaisu.github.io/allyward/og.png",
     "applicationCategory": "DeveloperApplication",
@@ -39,7 +41,8 @@
       "https://github.com/NotAisu/allyward",
       "https://marketplace.visualstudio.com/items?itemName=aisu.allyward",
       "https://open-vsx.org/extension/aisu/allyward",
-      "https://www.npmjs.com/package/allyward"
+      "https://www.npmjs.com/package/allyward",
+      "https://glama.ai/mcp/servers/NotAisu/allyward"
     ]
   }
   </script>
@@ -624,6 +627,8 @@
     .tile.tile-dark h3 { color: #ffffff; }
     .tile.tile-dark p { color: #cbd5e1; }
     .tile.tile-dark .tile-stat { color: #60a5fa; }
+    .tile.tile-dark a { color: #93c5fd; }
+    .tile.tile-dark a:hover { color: #bfdbfe; }
 
     .tile-proven {
       background: var(--proven-soft);
@@ -1079,7 +1084,7 @@
           </div>
 
           <div class="tile span-6">
-            <h3>Command Line (Node 24.15+)</h3>
+            <h3>Command Line (Node 22.22+)</h3>
             <p>Check an entire repo, staged Git files, or a PR diff with text, JSON, SARIF 2.1.0, or Markdown report output and baselining for legacy codebases.</p>
             <pre tabindex="0"><code>npx allyward check .</code></pre>
             <p>Also: <code>--staged</code>, <code>--changed origin/main --format sarif</code>, <code>--format markdown</code>, <code>baseline</code>, <code>explain</code></p>
@@ -1090,7 +1095,8 @@
             <p>Offline, read-only MCP server with <code>check</code> (files, folders, or proposed code before writing), <code>explain_rule</code>, <code>list_rules</code>, and the <code>allyward_review</code> prompt.</p>
             <p>The repository Baseline applies when the repository root is inside an authorized MCP root. If the client authorizes only a subfolder, Findings covered by the parent Baseline can count as blocking.</p>
             <pre tabindex="0"><code>npx -y allyward@1.4.5 mcp</code></pre>
-            <p>Works with Claude Code, Cursor, Codex, VS Code, Windsurf, Cline, Roo Code, Zed, and Gemini CLI.</p>
+            <p><a href="https://vscode.dev/redirect/mcp/install?name=allyward&amp;config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22allyward%401.4.5%22%2C%22mcp%22%5D%7D">One-click MCP install in VS Code</a> · <a href="https://cursor.com/en/install-mcp?name=allyward&amp;config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImFsbHl3YXJkQDEuNC41IiwibWNwIl19">One-click MCP install in Cursor</a></p>
+            <p>Also works with Claude Code, Codex, Windsurf, Cline, Roo Code, Zed, and Gemini CLI.</p>
           </div>
 
           <div class="tile span-6">
@@ -1696,8 +1702,8 @@ npm run eval:agent -- --claude sonnet --limit 1</code></pre>
     <section id="status" class="section" aria-labelledby="status-heading">
       <div class="container">
         <div class="section-head">
-          <h2 id="status-heading">Maintained, feature-complete.</h2>
-          <p>Allyward does what it set out to do, and it stays maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports are answered within a week through <a href="https://github.com/NotAisu/allyward/security/advisories/new">private vulnerability reporting</a>; everything else is best effort, with no promised response time.</p>
+          <h2 id="status-heading">Stable and maintained.</h2>
+          <p>Allyward 1.x is stable and actively maintained with security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. Scope stays intentionally focused rather than chasing noisy rules. Security reports are answered within a week through <a href="https://github.com/NotAisu/allyward/security/advisories/new">private vulnerability reporting</a>; bug reports, false positives, and feedback are welcome in <a href="https://github.com/NotAisu/allyward/issues">GitHub Issues</a>.</p>
         </div>
       </div>
     </section>

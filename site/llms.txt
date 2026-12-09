@@ -13,7 +13,7 @@ Allyward checks source code statically while you write, in CI, or inside coding 
 
 ## Status
 
-Maintained, feature-complete: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. New rules, languages and features are not planned. Security reports go through private vulnerability reporting (https://github.com/NotAisu/allyward/security/advisories/new) and are answered within a week; everything else is best effort.
+Stable and maintained: security fixes, dependency updates, bug fixes, and a green ground-truth gate for every rule it ships. Scope stays intentionally focused. Security reports go through private vulnerability reporting (https://github.com/NotAisu/allyward/security/advisories/new) and are answered within a week; bug reports, false positives, and feedback are welcome in GitHub Issues (https://github.com/NotAisu/allyward/issues).
 
 ## Install & Configure
 
@@ -27,7 +27,7 @@ Maintained, feature-complete: security fixes, dependency updates, bug fixes, and
 - Open VSX Registry: https://open-vsx.org/extension/aisu/allyward
 - Command: `codium --install-extension aisu.allyward`
 
-### npm CLI (Node 24.15+)
+### npm CLI (Node 22.22+)
 - Check repository: `npx allyward check .`
 - Check staged Git changes: `npx allyward check --staged`
 - Check diff against base branch (SARIF): `npx allyward check --changed origin/main --format sarif > allyward.sarif`
